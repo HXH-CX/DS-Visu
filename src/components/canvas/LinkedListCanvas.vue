@@ -1,17 +1,16 @@
 <script setup lang="ts">
 /**
- * LinkedListCanvas.vue v5 — 单链表 SVG 画布
+ * LinkedListCanvas.vue v6 — 四种链表统一 SVG 画布
  *
- * v5 新特性：
- *   1. 主链 / 游离节点分开渲染
- *      - 主链：从 headId 走 nextId 链
- *      - 游离节点：在 nodes 里但不在主链上（插入动画时新节点先漂在上方）
- *   2. disconnecting 状态：视觉上"正在断开箭头"，渲染成红色闪烁虚线
- *      但链结构（nextId）保持不变
- *   3. 新节点从上方滑入主链：CSS transition 驱动 y 从 -40 → 70
+ * 支持：单向 / 单向循环 / 双向 / 双向循环
+ *
+ * 渲染差异：
+ *   - 循环链表：尾部画弧形箭头绕回 head（在节点下方）
+ *   - 双向链表：每个节点除了 next 箭头（实线向右），还画 prev 箭头（虚线向左）
+ *     节点指针域内部图案也改成双向 ↔
  *
  * 依赖 LinkedListState.nodes 是 Record<string, ListNode>，
- * Vue reactive() 深度代理，nodes[id].status / .nextId 变化自动触发重算。
+ * Vue reactive() 深度代理，属性变化自动触发重算。
  */
 import { computed } from 'vue';
 import type { LinkedListState, NodeStatus } from '@/types';
@@ -20,7 +19,6 @@ import { useTheme } from '@/composables/useTheme';
 const props = defineProps<{ state: LinkedListState }>();
 const { theme } = useTheme();
 
-// 尺寸
 const NODE_W = 88;
 const NODE_H = 52;
 const DATA_W = 56;
@@ -28,36 +26,34 @@ const PTR_W = NODE_W - DATA_W;
 const GAP = 36;
 const PAD_L = 50;
 
-/**
- * 唯一数据源 —— 主链节点 + 游离节点，都带坐标。
- *
- * 主链：从 headId 走 nextId 链，正常水平排列 (y=70)
- * 游离：不在主链上的节点，渲染在主链上方 (y=10)，表示"还没接入链"
- *
- * 插入动画的关键：
- *   新节点创建时先不在主链上（没有 p.nextId = sId），
- *   所以作为游离节点渲染在上方。最后 p.nextId = sId 之后，
- *   s 进入主链，y 从 10 过渡到 70（CSS transition 驱动），
- *   实现"新节点滑入主链"的效果。
- */
+const isCircular = computed(() =>
+  props.state.listType === 'circular' || props.state.listType === 'doubleCircular'
+);
+const isDouble = computed(() =>
+  props.state.listType === 'double' || props.state.listType === 'doubleCircular'
+);
+
+/** 主链 + 游离节点（游离只渲染 inserting/deleting 状态） */
 const renderNodes = computed(() => {
   const nodes = props.state.nodes;
   const mainList: Array<{
-    id: string; value: number | string; nextId: string | null; status: NodeStatus;
-    isHead: boolean; x: number; y: number; onMainChain: boolean;
+    id: string; value: number | string; nextId: string | null; prevId: string | null;
+    status: NodeStatus; isHead: boolean; x: number; y: number; onMainChain: boolean;
   }> = [];
   const seen = new Set<string>();
   let idx = 0;
 
-  // 走主链
-  let curId = props.state.headId ?? props.state.firstDataId;
-  while (curId && !seen.has(curId) && nodes[curId]) {
+  let curId = props.state.headId;
+  const safeMax = 200;  // 防死循环
+  let safety = 0;
+  while (curId && !seen.has(curId) && nodes[curId] && safety++ < safeMax) {
     seen.add(curId);
     const n = nodes[curId];
     mainList.push({
       id: n.id,
       value: n.value,
       nextId: n.nextId,
+      prevId: n.prevId,
       status: n.status,
       isHead: n.id === props.state.headId,
       x: PAD_L + idx * (NODE_W + GAP),
@@ -65,80 +61,79 @@ const renderNodes = computed(() => {
       onMainChain: true,
     });
     idx++;
+    // 非循环或安全条件：如果 nextId 已被 seen 就停止
+    if (n.nextId && !isCircular.value && seen.has(n.nextId)) break;
+    if (n.nextId && isCircular.value && n.nextId === props.state.headId) {
+      // 循环尾部，先把 head 也加进 mainList（但 index 不递增）
+      // 实际上 mainList 已经包含 head 了（curId 初始就是 head），这里 break
+      break;
+    }
     curId = n.nextId;
   }
 
-  // 游离节点：不在主链上的
-  // 只渲染 inserting 状态的游离节点（插入动画时的新节点）
-  // 删除时 q 从主链掉下来变成游离但 status=normal → 不渲染（立刻消失）
+  // 游离节点（非主链上的）
   const strayList: typeof mainList = [];
-  let strayIdx = 0;
   for (const id in nodes) {
     if (!seen.has(id)) {
       const n = nodes[id];
-      // 只渲染 inserting / deleting 状态的游离节点
-      // normal 状态的游离节点不渲染（防止删除时 q 暂时出现在上方）
       if (n.status !== 'inserting' && n.status !== 'deleting') continue;
-
       let targetX: number;
-
       if (n.nextId && nodes[n.nextId]) {
         const nextMainIdx = mainList.findIndex(m => m.id === n.nextId);
         if (nextMainIdx >= 0) {
           targetX = mainList[nextMainIdx].x - NODE_W - GAP;
         } else {
-          targetX = mainList.length > 0
-            ? mainList[mainList.length - 1].x + NODE_W + GAP
-            : PAD_L;
+          targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
         }
       } else {
-        targetX = mainList.length > 0
-          ? mainList[mainList.length - 1].x + NODE_W + GAP
-          : PAD_L;
+        targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
       }
-
       strayList.push({
-        id: n.id,
-        value: n.value,
-        nextId: n.nextId,
-        status: n.status,
-        isHead: false,
-        x: targetX,
-        y: 10,
-        onMainChain: false,
+        id: n.id, value: n.value, nextId: n.nextId, prevId: n.prevId,
+        status: n.status, isHead: false, x: targetX, y: 10, onMainChain: false,
       });
-      strayIdx++;
     }
   }
 
   return [...mainList, ...strayList];
 });
 
-// 快速从 renderNodes 里找节点（支持主链 + 游离）
 const nodeById = computed(() => {
   const m: Record<string, (typeof renderNodes.value)[number]> = {};
   for (const n of renderNodes.value) m[n.id] = n;
   return m;
 });
-
 function getNode(id: string | null | undefined) {
   if (!id) return null;
   return nodeById.value[id] ?? null;
 }
 
+const mainChainOnly = computed(() => renderNodes.value.filter(n => n.onMainChain));
+
 const svgWidth = computed(() => {
-  const c = renderNodes.value.length;
+  const c = mainChainOnly.value.length;
   if (c === 0) return 520;
-  // 主链和游离都算进去
-  const mainCount = renderNodes.value.filter(n => n.onMainChain).length;
-  return PAD_L + mainCount * NODE_W + (mainCount - 1) * GAP + 140;
+  return PAD_L + c * NODE_W + (c - 1) * GAP + 140;
 });
-const svgHeight = 170;
+const svgHeight = 200;  // 多一点空间画循环弧形箭头
 
 const headTip = computed(() => {
-  const first = renderNodes.value.find(n => n.onMainChain);
+  const first = mainChainOnly.value[0];
   if (!first) return null;
   return { x: first.x + NODE_W, y: first.y - 2 };
+});
+
+// 循环链表：尾部 → head 的弧形箭头
+const cycleArrow = computed(() => {
+  if (!isCircular.value) return null;
+  const main = mainChainOnly.value;
+  if (main.length < 2) return null;
+  const last = main[main.length - 1];
+  const head = main[0];
+  if (!last || !head || last.id === head.id) return null;
+  // 尾部的 nextId 必须指向 head 才算有效循环
+  if (last.nextId !== head.id) return null;
+  return { last, head };
 });
 
 function isPointerActive(s: NodeStatus) { return s === 'pointer'; }
@@ -171,18 +166,9 @@ function nodeColors(s: NodeStatus, isHead: boolean) {
     : { f: '#DBEAFE', o: '#3B82F6', t: '#1E40AF', a: '#3B82F6' };
 }
 
-/**
- * 连接线属性 —— 根据"来源节点"的 status
- * 注意：disconnecting 状态的连接线用红色闪烁虚线 + 断开动画
- */
 function lineAttrs(fromStatus: NodeStatus) {
   if (isDisconnecting(fromStatus))
-    return {
-      color: '#EF4444', width: 3.5, marker: 'url(#arr-red)',
-      dash: true, glow: true,
-      // 表示这条线"正在断开"：闪烁 + 即将消失
-      breaking: true,
-    };
+    return { color: '#EF4444', width: 3.5, marker: 'url(#arr-red)', dash: true, glow: true, breaking: true };
   if (isPointerActive(fromStatus))
     return { color: '#A78BFA', width: 3.5, marker: 'url(#arr-purple)', dash: true, glow: true, breaking: false };
   if (isInserting(fromStatus))
@@ -209,6 +195,14 @@ function lineAttrs(fromStatus: NodeStatus) {
         <marker id="arr-red" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
           <path d="M0,0 L12,4.5 L0,9 Z" fill="#F87171" />
         </marker>
+        <!-- prev 箭头用的小标记（灰色虚线） -->
+        <marker id="arr-prev" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#94A3B8" />
+        </marker>
+        <!-- 循环回箭头 -->
+        <marker id="arr-cycle" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
+          <path d="M0,0 L12,4.5 L0,9 Z" fill="#F59E0B" />
+        </marker>
         <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="3.5" result="b" />
           <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
@@ -216,7 +210,7 @@ function lineAttrs(fromStatus: NodeStatus) {
       </defs>
 
       <!-- head 指针 -->
-      <template v-if="headTip && renderNodes.filter(n => n.onMainChain).length > 0">
+      <template v-if="headTip && mainChainOnly.length > 0">
         <text :x="headTip.x" y="18" text-anchor="middle"
               fill="#EF4444" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">
           head
@@ -228,15 +222,36 @@ function lineAttrs(fromStatus: NodeStatus) {
           fill="#EF4444" />
       </template>
 
+      <!-- 循环链表：尾部 → head 的弧形箭头（在节点下方） -->
+      <template v-if="cycleArrow">
+        <path
+          :d="`
+            M ${cycleArrow.last.x + NODE_W} ${cycleArrow.last.y + NODE_H}
+            C ${cycleArrow.last.x + NODE_W} ${cycleArrow.last.y + NODE_H + 50},
+              ${cycleArrow.head.x + NODE_W / 2} ${cycleArrow.head.y + NODE_H + 50},
+              ${cycleArrow.head.x + NODE_W / 2} ${cycleArrow.head.y + NODE_H + 4}
+          `"
+          stroke="#F59E0B" stroke-width="2.2" fill="none"
+          marker-end="url(#arr-cycle)"
+          stroke-dasharray="8 4"
+          class="transition-all duration-300"
+        />
+        <text :x="(cycleArrow.last.x + NODE_W + cycleArrow.head.x + NODE_W) / 2"
+              :y="cycleArrow.last.y + NODE_H + 42" text-anchor="middle"
+              fill="#F59E0B" font-size="10" font-weight="700">
+          循环
+        </text>
+      </template>
+
       <!-- 空状态 -->
-      <template v-if="renderNodes.length === 0">
+      <template v-if="mainChainOnly.length === 0">
         <text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle"
               :class="theme === 'dark' ? 'fill-slate-500' : 'fill-slate-400'" font-size="14">
           空链表 · 点击左侧预设场景开始
         </text>
       </template>
 
-      <!-- ====== 连接线（主链节点发出的） ====== -->
+      <!-- ====== next 连接线 ====== -->
       <g v-for="node in renderNodes" :key="'l-' + node.id">
         <template v-if="node.nextId && getNode(node.nextId)">
           <line
@@ -250,40 +265,52 @@ function lineAttrs(fromStatus: NodeStatus) {
             :filter="lineAttrs(node.status).glow ? 'url(#glow)' : undefined"
             class="transition-all duration-300"
           >
-            <!-- pointer/disconnecting 状态：虚线流动动画 -->
-            <animate v-if="lineAttrs(node.status).dash"
+            <animate v-if="lineAttrs(node.status).dash && !lineAttrs(node.status).breaking"
                      attributeName="stroke-dasharray" values="12 6;0 0" dur="0.5s"
                      repeatCount="indefinite" />
-            <!-- disconnecting 额外加闪烁动画 -->
             <animate v-if="lineAttrs(node.status).breaking"
                      attributeName="opacity" values="1;0.3;1" dur="0.4s"
                      repeatCount="indefinite" />
           </line>
         </template>
-        <template v-else-if="node.onMainChain">
-          <!-- 主链尾部指向 null -->
+        <template v-else-if="node.onMainChain && !isCircular">
+          <!-- 非循环尾部 → NULL -->
           <line
             :x1="node.x + NODE_W"
             :y1="node.y + NODE_H / 2"
-            :x2="node.x + NODE_W + 40"
+            :x2="node.x + NODE_W + 30"
             :y2="node.y + NODE_H / 2"
-            :stroke="isDisconnecting(node.status) ? '#EF4444' : (isPointerActive(node.status) ? '#A78BFA' : (theme === 'dark' ? '#475569' : '#94A3B8'))"
+            :stroke="isDisconnecting(node.status) ? '#EF4444' : (theme === 'dark' ? '#475569' : '#94A3B8')"
             stroke-width="2" stroke-dasharray="4 3" />
-          <text :x="node.x + NODE_W + 45" :y="node.y + NODE_H / 2 - 6"
-                :fill="isDisconnecting(node.status) ? '#EF4444' : (isPointerActive(node.status) ? '#A78BFA' : (theme === 'dark' ? '#64748B' : '#94A3B8'))"
-                font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">
+          <text :x="node.x + NODE_W + 34" :y="node.y + NODE_H / 2 + 4"
+                :fill="theme === 'dark' ? '#64748B' : '#94A3B8'"
+                font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">
             NULL
           </text>
-          <g :transform="`translate(${node.x + NODE_W + 45}, ${node.y + NODE_H / 2 + 6})`"
-             :stroke="isDisconnecting(node.status) ? '#EF4444' : (isPointerActive(node.status) ? '#A78BFA' : (theme === 'dark' ? '#64748B' : '#94A3B8'))"
-             stroke-width="1.5">
-            <line x1="0" y1="0" x2="10" y2="10" />
-            <line x1="10" y1="0" x2="0" y2="10" />
-          </g>
         </template>
       </g>
 
-      <!-- ====== 节点（主链 + 游离） ====== -->
+      <!-- ====== prev 连接线（双向链表：虚线向左） ====== -->
+      <g v-if="isDouble">
+        <g v-for="node in mainChainOnly" :key="'p-' + node.id">
+          <template v-if="node.prevId && node.prevId !== node.id && getNode(node.prevId)">
+            <path
+              :d="`
+                M ${node.x} ${node.y + NODE_H / 2 + 4}
+                C ${node.x - GAP / 2} ${node.y + NODE_H + 18},
+                  ${getNode(node.prevId)!.x + NODE_W / 2} ${node.y + NODE_H + 18},
+                  ${getNode(node.prevId)!.x + NODE_W} ${getNode(node.prevId)!.y + NODE_H / 2 + 4}
+              `"
+              stroke="#94A3B8" stroke-width="1.8" fill="none"
+              marker-end="url(#arr-prev)"
+              stroke-dasharray="5 4"
+              :stroke-opacity="0.7"
+            />
+          </template>
+        </g>
+      </g>
+
+      <!-- ====== 节点 ====== -->
       <g v-for="node in renderNodes" :key="node.id"
          :filter="isPointerActive(node.status) || isDisconnecting(node.status) ? 'url(#glow)' : undefined"
       >
@@ -301,7 +328,7 @@ function lineAttrs(fromStatus: NodeStatus) {
                 :stroke="nodeColors(node.status, node.isHead).o" stroke-width="1" stroke-opacity="0.6" />
           <!-- 指针域 -->
           <rect :x="DATA_W" y="0" :width="PTR_W" :height="NODE_H" rx="0 6 6 0"
-                :fill="isPointerActive(node.status) || isDisconnecting(node.status)
+                :fill="(isPointerActive(node.status) || isDisconnecting(node.status))
                   ? (theme === 'dark' ? 'rgba(139,92,246,0.3)' : 'rgba(139,92,246,0.12)')
                   : (theme === 'dark' ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.035)')"
                 :stroke="nodeColors(node.status, node.isHead).o"
@@ -315,17 +342,32 @@ function lineAttrs(fromStatus: NodeStatus) {
             {{ node.value }}
           </text>
 
-          <!-- 指针域内的箭头图案 -->
-          <g :transform="`translate(${DATA_W + 4}, ${NODE_H / 2})`">
-            <line x1="0" y1="0" x2="14" y2="0"
-                  :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
-            <polygon points="14,-4 20,0 14,4"
-                     :fill="nodeColors(node.status, node.isHead).a" />
-            <template v-if="!node.nextId">
-              <line x1="14" y1="-5" x2="22" y2="3"
-                    :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
-              <line x1="14" y1="3" x2="22" y2="-5"
-                    :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
+          <!-- 指针域内的箭头图案（单向 → / 双向 ↔） -->
+          <g :transform="`translate(${DATA_W + 2}, ${NODE_H / 2})`">
+            <!-- 双向：画双向箭头 -->
+            <template v-if="isDouble">
+              <line x1="0" y1="0" x2="12" y2="0"
+                    :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
+              <!-- 右箭头 -->
+              <polygon points="12,-4 18,0 12,4"
+                       :fill="nodeColors(node.status, node.isHead).a" />
+              <!-- 左箭头（小一点） -->
+              <polygon points="4,-3 -2,0 4,3"
+                       :fill="nodeColors(node.status, node.isHead).a" />
+            </template>
+            <!-- 单向 -->
+            <template v-else>
+              <line x1="0" y1="0" x2="14" y2="0"
+                    :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
+              <polygon points="14,-4 20,0 14,4"
+                       :fill="nodeColors(node.status, node.isHead).a" />
+              <!-- 尾部 null 叉号 -->
+              <template v-if="!node.nextId">
+                <line x1="14" y1="-5" x2="22" y2="3"
+                      :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
+                <line x1="14" y1="3" x2="22" y2="-5"
+                      :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
+              </template>
             </template>
           </g>
 
@@ -345,7 +387,7 @@ function lineAttrs(fromStatus: NodeStatus) {
             <animate attributeName="opacity" from="0.8" to="0" dur="0.4s" repeatCount="indefinite" />
           </circle>
 
-          <!-- 游离节点标记：上方加个小标签 -->
+          <!-- 游离节点标记 -->
           <text v-if="!node.onMainChain"
                 :x="NODE_W / 2" :y="-5" text-anchor="middle"
                 fill="#64748B" font-size="9" font-weight="600">

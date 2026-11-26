@@ -1,11 +1,18 @@
 /**
- * types/linked-list.ts — 单链表相关类型
+ * types/linked-list.ts — 链表相关类型（v6 四种链表统一）
  *
- * ⚠️ nodes 用 Record<string, ListNode> 而不是 Map：
- *    Vue 3 的 reactive() 会深度代理普通对象的所有属性变化，
+ * 支持四种链表：
+ *   - single          单向链表
+ *   - circular        单向循环链表（尾部 next → head）
+ *   - double          双向链表（有 prev + next）
+ *   - doubleCircular  双向循环链表（尾部 next → head，head prev → 尾部）
+ *
+ * ⚠️ nodes 用 Record<string, ListNode>：
+ *    Vue 3 reactive() 会深度代理普通对象的所有属性变化，
  *    但 reactive(new Map()) 不会深度代理 Map 内的值对象。
- *    所以 Record 能正确追踪 nodes[id].status / .nextId 的变化。
  */
+
+export type ListType = 'single' | 'circular' | 'double' | 'doubleCircular';
 
 export type NodeStatus =
   | 'normal'
@@ -13,21 +20,23 @@ export type NodeStatus =
   | 'deleting'
   | 'inserting'
   | 'pointer'
-  | 'disconnecting';  // 视觉上"正在断开箭头"（链结构未变，仅视觉标记）
+  | 'disconnecting';
 
 export interface ListNode {
-  id: string;             // 唯一标识
+  id: string;
   value: number | string;
-  nextId: string | null;  // 下一节点 id；null = 尾部
+  nextId: string | null;
+  prevId: string | null;  // 只有双向链表才使用；单向链表中永远为 null
   status: NodeStatus;
 }
 
 export interface LinkedListState {
-  nodes: Record<string, ListNode>;  // 普通对象，保证 Vue 深度响应式
-  headId: string | null;            // 头结点（带头结点时存在）或第一个数据节点
-  firstDataId: string | null;       // 第一个数据节点（带头结点时 = head.next）
-  hasHeadNode: boolean;             // 是否带头结点
-  length: number;                   // 数据节点个数（不含头结点）
+  listType: ListType;                 // 链表类型
+  nodes: Record<string, ListNode>;    // Vue 深度响应式
+  headId: string | null;              // 头结点 id
+  firstDataId: string | null;         // 第一个数据节点（带头结点时 = head.next）
+  hasHeadNode: boolean;               // 是否带头结点
+  length: number;                     // 数据节点个数（不含头结点）
 }
 
 export type ListOpType = 'init' | 'insert' | 'remove' | 'find' | 'clear';

@@ -1,15 +1,17 @@
 /**
- * useLinkedList.ts — 单链表数据结构（带头结点）
+ * useLinkedList.ts — 四种链表统一实现
  *
- * 核心思想：
- *   - 所有操作返回 Step[]，由 useAnimation 逐个播放
- *   - 每个 Step 改变 nodes Record 中的某些节点（状态/指针）
- *   - ⚠️ nodes 用 Record<string, ListNode> 而不是 Map，
- *      因为 Vue 3 reactive() 会深度代理普通对象的属性变化，
- *      但不会深度代理 Map 内的值对象
+ * 支持：单向链表 / 单向循环链表 / 双向链表 / 双向循环链表
+ *
+ * 所有差异点通过 state.listType 统一分支处理：
+ *   - 循环链表：尾部 nextId → head；插入/删除尾部时需维护这个指针
+ *   - 双向链表：每个节点有 prevId；插入/删除需同时更新前后指针
+ *
+ * 动画步骤框架统一（p 走 → 断开 → 新节点游离 → 接入），
+ * 差异只在"接入时怎么写指针"。
  */
 import { reactive, ref } from 'vue';
-import type { LinkedListState, ListNode, Step } from '@/types';
+import type { LinkedListState, ListNode, ListType, Step } from '@/types';
 
 let idCounter = 0;
 function genId(prefix = 'n') {
@@ -17,18 +19,23 @@ function genId(prefix = 'n') {
   return `${prefix}-${Date.now()}-${idCounter}`;
 }
 
-function createNode(value: number | string, nxtId: string | null = null, hasHead = false): ListNode {
+function createNode(
+  value: number | string,
+  opts: { nextId?: string | null; prevId?: string | null; isHead?: boolean } = {}
+): ListNode {
   return {
-    id: hasHead ? genId('head') : genId(),
+    id: opts.isHead ? genId('head') : genId(),
     value,
-    nextId: nxtId,
+    nextId: opts.nextId ?? null,
+    prevId: opts.prevId ?? null,
     status: 'normal',
   };
 }
 
-export function useLinkedList() {
+export function useLinkedList(initialType: ListType = 'single') {
   const state = reactive<LinkedListState>({
-    nodes: {},   // Record<string, ListNode> — Vue 深度响应式 ✅
+    listType: initialType,
+    nodes: {},
     headId: null,
     firstDataId: null,
     hasHeadNode: true,
@@ -38,210 +45,169 @@ export function useLinkedList() {
   const currentCode = ref<'init' | 'insert' | 'remove' | 'find'>('init');
   const currentNote = ref<string>('');
 
-  // 辅助：遍历所有节点
+  const isCircular = () => state.listType === 'circular' || state.listType === 'doubleCircular';
+  const isDouble = () => state.listType === 'double' || state.listType === 'doubleCircular';
+
   function forEachNode(fn: (node: ListNode) => void) {
-    for (const id in state.nodes) {
-      fn(state.nodes[id]);
-    }
+    for (const id in state.nodes) fn(state.nodes[id]);
   }
-
-  // 清除所有状态高亮
-  function resetStatuses() {
-    forEachNode((n) => (n.status = 'normal'));
-  }
-
-  // 清空 nodes（reactive 对象不能直接整体赋值，需逐个 delete）
+  function resetStatuses() { forEachNode((n) => (n.status = 'normal')); }
   function clearNodes() {
-    for (const id in state.nodes) {
-      delete state.nodes[id];
-    }
+    for (const id in state.nodes) delete state.nodes[id];
   }
 
-  // 初始化（带头结点）
+  /** 找到前驱：单向从头走 index 步；双向可走尾部 */
+  function findPredecessor(index: number): string | null {
+    if (!state.headId) return null;
+    let cur: string | null = state.headId;
+    const bound = isCircular() ? index : Math.min(index, Math.max(0, state.length - 1));
+    for (let i = 0; i < bound && cur; i++) {
+      cur = state.nodes[cur]?.nextId ?? null;
+      if (!isCircular() && cur === null) break;
+      if (isCircular() && cur === state.headId) break;
+    }
+    return cur;
+  }
+
+  // ========== init ==========
   function init(): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'init';
-
+    const tLabel: Record<ListType, string> = {
+      single: '单向链表', circular: '单向循环链表', double: '双向链表', doubleCircular: '双向循环链表',
+    };
     steps.push({
-      codeLine: 1,
-      note: '开始创建单链表（带头结点）',
+      codeLine: 1, note: `开始创建${tLabel[state.listType]}（带头结点）`,
       action: () => {
-        clearNodes();
-        state.headId = null;
-        state.firstDataId = null;
-        state.length = 0;
-        currentNote.value = '准备分配头结点...';
+        clearNodes(); state.headId = null; state.firstDataId = null; state.length = 0;
+        currentNote.value = `准备分配头结点...`;
       },
     });
-
     steps.push({
-      codeLine: 2,
-      note: '分配头结点内存',
+      codeLine: 2, note: '分配头结点内存',
       action: () => {
-        const head = createNode('head', null, true);
+        const head = createNode('head', { nextId: null, prevId: null, isHead: true });
         state.nodes[head.id] = head;
         state.headId = head.id;
-        currentNote.value = `L = malloc → 头结点 id=${head.id.slice(-5)}`;
+        if (isCircular()) head.nextId = head.id;        // 循环：头指向自己
+        if (isDouble()) head.prevId = head.id;          // 双向循环：prev 也指向自己
+        currentNote.value = `L = malloc → 头结点`;
       },
     });
-
     steps.push({
-      codeLine: 3,
-      note: '检查内存是否分配成功',
-      action: () => {
-        currentNote.value = state.headId ? '✅ 分配成功' : '❌ 分配失败';
-      },
+      codeLine: 3, note: '初始化完成',
+      action: () => { currentNote.value = `✅ 空${tLabel[state.listType]}初始化完成`; },
     });
-
-    steps.push({
-      codeLine: 4,
-      note: '头结点 next 置为 NULL',
-      action: () => {
-        if (state.headId) {
-          state.nodes[state.headId].nextId = null;
-        }
-        currentNote.value = 'L->next = NULL  空链表';
-      },
-    });
-
-    steps.push({
-      codeLine: 5,
-      note: '初始化完成',
-      action: () => {
-        currentNote.value = '✅ 空链表初始化完成';
-      },
-    });
-
     return steps;
   }
 
-  // 插入（1-based index, 0 = 头插即插到第一个数据节点之前）
-  // 带头结点版本：index 0 插到 head 之后；index = length 是尾插
-  //
-  // 动画流程（v5 版本 — 更真实）：
-  //   1. p 从头出发，一步步走到前驱（紫色 pointer）
-  //   2. p 变 disconnecting（红色闪烁）— 视觉上"正在断开箭头"
-  //      此时链结构还没变！p.nextId 还是原后继
-  //   3. 创建新节点 s — s.nextId = p 的原后继，但 s 还没被任何节点引用
-  //      → s 作为"游离节点"渲染在主链上方（y=10），标着"游离"
-  //   4. s 确认指向正确（提示）
-  //   5. p.nextId = s — s 进入主链！CSS transition 驱动
-  //      s 从 y=10 滑到 y=70，所有节点重排
+  // ========== insert ==========
   function insert(index: number, value: number | string): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'insert';
 
-    // 确保有头结点
     if (state.headId === null) {
-      const head = createNode('head', null, true);
-      state.nodes[head.id] = head;
-      state.headId = head.id;
-      state.hasHeadNode = true;
+      steps.push(...init());
     }
 
+    // 找到前驱 p
     const pId = findPredecessor(index);
     const p = pId !== null ? state.nodes[pId] : null;
-    const pOriginalNextId = p?.nextId ?? null;  // 记住 p 的原后继
+    const pOriginalNextId = p?.nextId ?? null;
+    // 在双向链表中，插入点的"后继"（p 的原 next）也需要更新 prev 指针
+    const originalNext = pOriginalNextId ? state.nodes[pOriginalNextId] : null;
 
     // Step 1: p 从头出发
     steps.push({
-      codeLine: 2,
-      note: `从头结点开始，找第 ${index + 1} 个位置的前驱`,
+      codeLine: 2, note: `从头结点开始找前驱`,
       action: () => {
         resetStatuses();
         if (p) p.status = 'pointer';
-        currentNote.value = `p 从头结点出发，目标位置 i=${index + 1}`;
+        currentNote.value = `p 出发，目标位置 i=${index + 1}`;
       },
     });
 
-    // Step 2..N: p 一步步走
+    // Step 2..N: 一步步走
     let walkId = state.headId!;
     for (let stepIdx = 0; stepIdx < index; stepIdx++) {
       const cur = state.nodes[walkId];
-      if (!cur || cur.nextId === null) break;
+      if (!cur) break;
+      // 循环链表：不要绕回 head
+      if (isCircular() && cur.nextId === state.headId) break;
+      if (!isCircular() && cur.nextId === null) break;
       steps.push({
-        codeLine: 4,
-        note: `p 向后移动一步`,
+        codeLine: 4, note: `p 向后移动一步`,
         action: () => {
-          resetStatuses();
-          cur.status = 'pointer';
-          if (cur.nextId && state.nodes[cur.nextId]) {
-            state.nodes[cur.nextId].status = 'pointer';
-          }
+          resetStatuses(); cur.status = 'pointer';
           currentNote.value = `p = p->next  (经过 ${cur.value})`;
         },
       });
-      if (cur.nextId) walkId = cur.nextId;
+      walkId = cur.nextId!;
     }
 
-    // Step N+1: 找到前驱，p 保持 pointer 高亮
+    // Step N+1: p 变 disconnecting
     steps.push({
-      codeLine: 6,
-      note: `找到前驱 p`,
-      action: () => {
-        if (p) {
-          resetStatuses();
-          p.status = 'pointer';
-          currentNote.value = `✅ p 已定位，准备断开 p->next`;
-        }
-      },
-    });
-
-    // Step N+2: p 变 disconnecting — 视觉上断开箭头（红色闪烁）
-    // 注意：链结构没变！p.nextId 还是原后继
-    steps.push({
-      codeLine: 7,
-      note: `断开 p 的指针（视觉上）`,
+      codeLine: 7, note: `断开 p 的指针（视觉上）`,
       action: () => {
         resetStatuses();
-        if (p) {
-          p.status = 'disconnecting';  // 红色闪烁 + 断开光波
-        }
+        if (p) p.status = 'disconnecting';
         currentNote.value = `p 正在断开原箭头（视觉上）...`;
       },
     });
 
-    // Step N+3: 分配新节点 s — 先指向 p 的原后继
-    // s 还没被 p 引用，所以是游离状态
-    const s = createNode(value, pOriginalNextId);
+    // Step N+2: 创建 s — 先指向 p 的原后继（游离在上方）
+    const s = createNode(value, {
+      nextId: pOriginalNextId,
+      prevId: isDouble() ? pId : null,  // 双向：s.prev 先连好
+    });
     const sId = s.id;
 
     steps.push({
-      codeLine: 8,
-      note: `分配新节点 s，data = ${value}`,
+      codeLine: 8, note: `malloc → s 节点创建，data=${value}`,
       action: () => {
         resetStatuses();
-        if (p) p.status = 'disconnecting';  // 保持 p 为断开状态
-        state.nodes[sId] = s;                // s 创建！游离在主链上方
-        state.nodes[sId].status = 'inserting';  // 绿色高亮
-        currentNote.value = `malloc → s 节点创建（游离在主链上方）`;
+        if (p) p.status = 'disconnecting';
+        state.nodes[sId] = s;
+        state.nodes[sId].status = 'inserting';
+        currentNote.value = `s 节点创建（游离）${isDouble() ? '，s->prev = p' : ''}`;
       },
     });
 
-    // Step N+4: s->next = p->next — 提示箭头已接好（实际已在 create 时设好）
+    // Step N+3: s->next = p->next（已在 create 时设好）
     steps.push({
-      codeLine: 9,
-      note: `s 先指向 p 的原后继`,
+      codeLine: 9, note: `s 先指向 p 的原后继`,
       action: () => {
-        currentNote.value = `s->next = p->next  ✅ s 已指向${pOriginalNextId ? state.nodes[pOriginalNextId]?.value : 'NULL'}`;
+        currentNote.value = `s->next = p->next  ✅`;
       },
     });
 
-    // Step N+5: p->next = s — s 进入主链！
-    // CSS transition 驱动 y 从 10 → 70，实现滑入主链效果
+    // Step N+4: 双向链表更新 originalNext.prev（它原来的前驱是 p，现在变成 s）
+    if (isDouble() && originalNext && pOriginalNextId !== state.headId) {
+      steps.push({
+        codeLine: 9, note: `更新 s->next 指向节点的 prev`,
+        action: () => {
+          originalNext.prevId = sId;
+          currentNote.value = `p->next 所指节点的 prev 改为 s`;
+        },
+      });
+    }
+
+    // Step N+5: p->next = s（s 进入主链）
     steps.push({
-      codeLine: 10,
-      note: `p 的箭头接上新节点 s`,
+      codeLine: 10, note: `p 的箭头接上新节点 s`,
       action: () => {
-        if (p) {
-          p.nextId = sId;                       // ← s 进入主链！
+        if (p) p.nextId = sId;
+
+        // 双向循环：如果 s 插在尾部且 s.next 指向 head，更新 head.prev
+        if (isDouble() && isCircular() && s.nextId === state.headId) {
+          state.nodes[state.headId!].prevId = sId;
         }
+        // 单向循环：如果 s 插在尾部，更新尾部→head 的箭头（已在 p.nextId=sId 时维护好结构）
+
         resetStatuses();
         state.nodes[sId].status = 'active';
         state.length++;
-        if (p && p.id === state.headId) {
-          state.firstDataId = sId;
-        }
+        if (p && p.id === state.headId) state.firstDataId = sId;
         currentNote.value = `p->next = s  ✅ 插入完成`;
       },
     });
@@ -249,15 +215,7 @@ export function useLinkedList() {
     return steps;
   }
 
-  // 删除（1-based index）
-  //
-  // 动画流程（简洁版 — 不游离）：
-  //   1. p 从头出发，一步步走到前驱（紫色 pointer）
-  //   2. q 找到（红色 deleting）
-  //   3. p 变 disconnecting（红色闪烁）— 视觉上"正在断开箭头"
-  //   4. p.nextId = q.nextId — p 直接绕过 q
-  //      q 在 Canvas 中 opacity 渐变为 0（通过 deleting 状态驱动的 CSS）
-  //   5. free(q) — q 真正从数据中移除，后面的节点左移填补
+  // ========== remove ==========
   function remove(index: number): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'remove';
@@ -266,11 +224,16 @@ export function useLinkedList() {
     const p = pId !== null ? state.nodes[pId] : null;
     const qId = p?.nextId ?? null;
     const q = qId !== null ? state.nodes[qId] : null;
+    const qNextId = q?.nextId ?? null;
+
+    if (!q) {
+      steps.push({ codeLine: 1, note: '位置越界', action: () => { currentNote.value = '❌ 位置越界'; } });
+      return steps;
+    }
 
     // Step 1: p 从头出发
     steps.push({
-      codeLine: 2,
-      note: `从头结点开始找第 ${index + 1} 个位置的前驱`,
+      codeLine: 2, note: `找第 ${index + 1} 个位置的前驱`,
       action: () => {
         resetStatuses();
         if (p) p.status = 'pointer';
@@ -283,204 +246,181 @@ export function useLinkedList() {
     for (let stepIdx = 0; stepIdx < index; stepIdx++) {
       const cur = state.nodes[walkId];
       if (!cur || cur.nextId === null) break;
+      if (isCircular() && cur.nextId === state.headId) break;
       steps.push({
-        codeLine: 4,
-        note: `p 向后移动一步`,
-        action: () => {
-          resetStatuses();
-          cur.status = 'pointer';
-          currentNote.value = `p = p->next`;
-        },
+        codeLine: 4, note: `p 向后移动一步`,
+        action: () => { resetStatuses(); cur.status = 'pointer'; currentNote.value = `p = p->next`; },
       });
-      if (cur.nextId) walkId = cur.nextId;
+      walkId = cur.nextId!;
     }
 
-    // Step N+1: 找到 q = p->next（待删节点）
+    // Step N+1: 标记 q
     steps.push({
-      codeLine: 6,
-      note: '找到 q = p->next（待删节点）',
+      codeLine: 6, note: '找到 q = p->next（待删节点）',
       action: () => {
         resetStatuses();
         if (p) p.status = 'pointer';
-        if (q) q.status = 'deleting';  // 红色高亮待删除
+        if (q) q.status = 'deleting';
         currentNote.value = `q = p->next  (值: ${q?.value})`;
       },
     });
 
-    // Step N+2: p 变 disconnecting — 视觉断开
+    // Step N+2: p 变 disconnecting
     steps.push({
-      codeLine: 7,
-      note: 'p 断开指向 q 的箭头（视觉上）',
+      codeLine: 7, note: 'p 断开指向 q 的箭头（视觉上）',
       action: () => {
         resetStatuses();
-        if (p) p.status = 'disconnecting';  // 红色闪烁断开光波
+        if (p) p.status = 'disconnecting';
         if (q) q.status = 'deleting';
         currentNote.value = `p 正在断开指向 q 的箭头（视觉上）...`;
       },
     });
 
-    // Step N+3: p.nextId = q.nextId — p 绕过 q（主链缩短一格）
+    // Step N+3: p.nextId = q.nextId — p 绕过 q
     steps.push({
-      codeLine: 8,
-      note: 'p 直接绕过 q，指向 q 的后继',
+      codeLine: 8, note: 'p 绕过 q，指向 q 的后继',
       action: () => {
-        if (p && q) {
-          p.nextId = q.nextId;
+        if (p && q) p.nextId = q.nextId;
+        // 双向链表：q.next 的 prev 更新为 p（如果 q.next 存在）
+        if (isDouble() && qNextId && state.nodes[qNextId]) {
+          // 如果 qNextId 是 head（循环链表尾部删除），跳过
+          if (qNextId !== state.headId) {
+            state.nodes[qNextId].prevId = pId;
+          }
         }
         resetStatuses();
         currentNote.value = `p->next = q->next  ✅ p 已绕过 ${q?.value}`;
       },
     });
 
-    // Step N+4: free(q) — q 消失，后面的节点左移填补
+    // Step N+4: free(q) — q 消失
     steps.push({
-      codeLine: 10,
-      note: '释放 q 的内存',
+      codeLine: 10, note: '释放 q 的内存',
       action: () => {
         if (qId) {
           delete state.nodes[qId];
           state.length--;
+          // 更新 firstDataId
           if (state.headId) {
             state.firstDataId = state.nodes[state.headId]?.nextId ?? null;
           }
+          // 双向循环：如果删的是尾部，更新 head.prev 指向新尾部
+          if (isDouble() && isCircular() && state.headId && p) {
+            // 找到新的尾部（走一圈到 head.prev）
+            const head = state.nodes[state.headId];
+            if (head.prevId) state.nodes[head.prevId].nextId = state.headId;
+          }
         }
         resetStatuses();
-        currentNote.value = `free(q)  ✅ ${q?.value} 已删除，链表整体左移填补`;
+        currentNote.value = `free(q)  ✅ ${q?.value} 已删除`;
       },
     });
 
     return steps;
   }
 
-  // 查找
+  // ========== find ==========
   function find(value: number | string): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'find';
-
     let pId: string | null = state.headId;
     let found = false;
 
     steps.push({
-      codeLine: 1,
-      note: `开始查找值为 ${value} 的节点`,
-      action: () => {
-        resetStatuses();
-        currentNote.value = `LocateElem(L, ${value})`;
-      },
+      codeLine: 1, note: `开始查找值为 ${value} 的节点`,
+      action: () => { resetStatuses(); currentNote.value = `LocateElem(L, ${value})`; },
     });
 
-    // 跳过头结点
     if (pId) pId = state.nodes[pId]?.nextId ?? null;
 
-    while (pId) {
+    const seen = new Set<string>();
+    while (pId && !seen.has(pId)) {
+      seen.add(pId);
+      if (isCircular() && pId === state.headId) break;
       const cur = state.nodes[pId];
+      if (!cur) break;
       const matches = cur.value == value; // eslint-disable-line eqeqeq
 
       steps.push({
-        codeLine: matches ? 3 : 4,
-        note: `比较 p->data == ${value} ?  当前值: ${cur.value}`,
+        codeLine: matches ? 3 : 4, note: `比较 p->data == ${value} ?`,
         action: () => {
-          resetStatuses();
-          cur.status = matches ? 'active' : 'pointer';
+          resetStatuses(); cur.status = matches ? 'active' : 'pointer';
           currentNote.value = matches
-            ? `✅ 命中！p 指向值为 ${cur.value} 的节点`
-            : `data: ${cur.value} ≠ ${value}, p = p->next`;
+            ? `✅ 命中！值为 ${cur.value}`
+            : `${cur.value} ≠ ${value}, p = p->next`;
         },
       });
 
-      if (matches) {
-        found = true;
-        break;
-      }
+      if (matches) { found = true; break; }
       pId = cur.nextId;
     }
 
     if (!found) {
       steps.push({
-        codeLine: 6,
-        note: '遍历结束，未找到',
-        action: () => {
-          resetStatuses();
-          currentNote.value = `❌ 未找到值为 ${value} 的节点，返回 NULL`;
-        },
+        codeLine: 6, note: '遍历结束，未找到',
+        action: () => { resetStatuses(); currentNote.value = `❌ 未找到值为 ${value} 的节点`; },
       });
     }
-
     return steps;
   }
 
-  // 随机/手动快速建表（无动画）
-  function quickBuild(values: (number | string)[], hasHead = true): Step[] {
+  // ========== quickBuild（无动画） ==========
+  function quickBuild(values: (number | string)[]): Step[] {
     clearNodes();
-    state.headId = null;
-    state.firstDataId = null;
-    state.length = 0;
-    state.hasHeadNode = hasHead;
+    state.headId = null; state.firstDataId = null; state.length = 0;
 
-    let prevId: string | null = null;
+    // 头结点
+    const head = createNode('head', {
+      nextId: isCircular() ? genId('head') : null,  // 先占位
+      prevId: isDouble() ? genId('head') : null,
+      isHead: true,
+    });
+    // 修正：先都设 null，后面统一建链
+    head.nextId = null;
+    head.prevId = null;
+    state.nodes[head.id] = head;
+    state.headId = head.id;
 
-    if (hasHead) {
-      const head: ListNode = {
-        id: genId('head'),
-        value: 'head',
-        nextId: null,
-        status: 'normal',
-      };
-      state.nodes[head.id] = head;
-      state.headId = head.id;
-      prevId = head.id;
-    }
+    let prevId: string | null = head.id;
+    let lastId: string | null = null;
 
     for (const v of values) {
-      const node: ListNode = {
-        id: genId(),
-        value: v,
+      const node = createNode(v, {
         nextId: null,
-        status: 'normal',
-      };
+        prevId: isDouble() ? prevId : null,
+      });
       state.nodes[node.id] = node;
-      if (prevId !== null && state.nodes[prevId]) {
-        state.nodes[prevId].nextId = node.id;
-      }
-      if (state.firstDataId === null && (hasHead ? prevId === state.headId : prevId === null)) {
-        state.firstDataId = node.id;
-      }
+      if (prevId !== null) state.nodes[prevId].nextId = node.id;
+      if (prevId === head.id) state.firstDataId = node.id;
       prevId = node.id;
+      lastId = node.id;
       state.length++;
     }
 
+    // 循环链表：尾部接回 head
+    if (isCircular() && lastId) {
+      state.nodes[lastId].nextId = head.id;
+      if (isDouble()) state.nodes[head.id].prevId = lastId;
+    } else if (isDouble() && lastId) {
+      // 双向非循环：head.prev 保持 null
+    }
+
     currentCode.value = 'init';
-    currentNote.value = `已创建 ${state.length} 个数据节点${hasHead ? '（带头结点）' : ''}`;
+    currentNote.value = `已创建 ${state.length} 个数据节点`;
     return [];
   }
 
   function clear(): Step[] {
     clearNodes();
-    state.headId = null;
-    state.firstDataId = null;
-    state.length = 0;
+    state.headId = null; state.firstDataId = null; state.length = 0;
     currentNote.value = '链表已清空';
     return [];
   }
 
-  // ========== 辅助 ==========
-
-  /**
-   * 找到"在第 index 个位置插入/删除"时的前驱节点。
-   * index=0 → 前驱是头结点（或第一个节点，如果不带头）
-   */
-  function findPredecessor(index: number): string | null {
-    if (!state.hasHeadNode && state.headId === null) {
-      return null;
-    }
-    if (state.hasHeadNode) {
-      let cur = state.headId;
-      for (let i = 0; i < index && cur; i++) {
-        cur = state.nodes[cur]?.nextId ?? null;
-      }
-      return cur;
-    }
-    return null;
+  /** 切换链表类型（清空数据） */
+  function setListType(t: ListType) {
+    state.listType = t;
+    clear();
   }
 
   return {
@@ -493,5 +433,8 @@ export function useLinkedList() {
     find,
     quickBuild,
     clear,
+    setListType,
+    isCircular,
+    isDouble,
   };
 }

@@ -28,6 +28,21 @@ const { theme, toggle } = useTheme();
 // ========== Tab 状态 ==========
 const activeTab = ref<'sequence' | 'linked'>(props.initialTab ?? 'sequence');
 
+// ========== 链表类型 ==========
+const linkedListType = ref<'single' | 'circular' | 'double' | 'doubleCircular'>('single');
+function setLinkedType(t: typeof linkedListType.value) {
+  linkedListType.value = t;
+  llList.setListType(t);
+  llList.quickBuild([10, 20, 30, 40, 50]);
+  anim.reset();
+}
+const linkedTypes: { key: typeof linkedListType.value; label: string; hint: string }[] = [
+  { key: 'single', label: '单向链表', hint: 'Singly' },
+  { key: 'circular', label: '单向循环', hint: 'Circular' },
+  { key: 'double', label: '双向链表', hint: 'Doubly' },
+  { key: 'doubleCircular', label: '双向循环', hint: 'D.Circular' },
+];
+
 // ========== 两个 composable ==========
 const seqList = useSequenceList();
 const llList = useLinkedList();
@@ -81,7 +96,7 @@ function doCreateRandom(count: number, capacity: number) {
   else {
     const vals: (number | string)[] = [];
     for (let i = 0; i < count; i++) vals.push(Math.floor(Math.random() * 90) + 10);
-    llList.quickBuild(vals, true);
+    llList.quickBuild(vals);
   }
 }
 function doClear() {
@@ -98,7 +113,7 @@ function doPlayPreset(sceneId: string) {
   if (activeTab.value === 'sequence') {
     seqList.randomFill(3, 10);
   } else {
-    llList.quickBuild([10, 20, 30, 40, 50], true);
+    llList.quickBuild([10, 20, 30, 40, 50]);
   }
 
   const allSteps: Parameters<typeof anim.play>[0] = [];
@@ -127,7 +142,7 @@ watch(
   (newTab) => {
     anim.reset();
     if (newTab === 'sequence') seqList.randomFill(5, 10);
-    else llList.quickBuild([10, 20, 30, 40, 50], true);
+    else llList.quickBuild([10, 20, 30, 40, 50]);
   },
   { immediate: true }
 );
@@ -205,6 +220,27 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           >
             DS-Visu / {{ currentSubtitle }}
           </div>
+        </div>
+      </div>
+
+      <!-- 链表类型二级选择器（只在链表 Tab 时显示） -->
+      <div v-if="activeTab === 'linked'" class="hidden lg:flex items-center gap-2">
+        <div
+          class="flex rounded-lg p-1 border"
+          :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
+        >
+          <button
+            v-for="lt in linkedTypes"
+            :key="lt.key"
+            class="px-3 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap"
+            :class="linkedListType === lt.key
+              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md'
+              : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
+            @click="setLinkedType(lt.key)"
+            :title="lt.hint"
+          >
+            {{ lt.label }}
+          </button>
         </div>
       </div>
 
