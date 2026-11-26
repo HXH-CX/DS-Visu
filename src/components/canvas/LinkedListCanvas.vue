@@ -24,9 +24,26 @@ const PAD_L = 50;
 
 /**
  * 唯一数据源 —— 从 headId 走 nextId 链，计算坐标，返回渲染用数组。
- * 每次状态变化重新遍历，确保节点/箭头/坐标全部同步。
+ *
+ * ⚠️ Vue 3 reactive Map 的关键陷阱：
+ *    reactive(new Map()) 只追踪 Map 结构变化（set/delete/clear），
+ *    不追踪 Map 内对象的属性变化（.status = 'pointer'）。
+ *    所以必须用 _forceReactive computed 显式遍历所有节点属性，
+ *    让 Vue 把 status/nextId/x/y 都纳入依赖追踪。
  */
+
+// 强制 Vue 追踪 Map 内所有节点的属性变化
+const _forceReactive = computed(() => {
+  const parts: string[] = [];
+  for (const n of props.state.nodes.values()) {
+    // 每个属性都访问一次，建立响应式追踪
+    parts.push(`${n.id}|${n.status}|${n.nextId}|${n.x}|${n.y}|${n.value}`);
+  }
+  return parts.join(';');
+});
+
 const renderNodes = computed(() => {
+  _forceReactive.value;  // ← 关键！强制把所有节点属性纳入依赖
   const out = [];
   let curId = props.state.headId ?? props.state.firstDataId;
   const seen = new Set<string>();
@@ -50,10 +67,17 @@ const renderNodes = computed(() => {
   return out;
 });
 
-// 下一个节点（从原始 Map 取，确保 latest）
+// 从 renderNodes 构建 id → node 索引（已经被 _forceReactive 追踪）
+const nodeById = computed(() => {
+  const map = new Map<string, (typeof renderNodes.value)[number]>();
+  for (const n of renderNodes.value) map.set(n.id, n);
+  return map;
+});
+
+// 从 renderNodes 索引里取下一个节点（保证响应式）
 function getNextNode(nextId: string | null) {
   if (!nextId) return null;
-  return props.state.nodes.get(nextId) ?? null;
+  return nodeById.value.get(nextId) ?? null;
 }
 
 const svgWidth = computed(() => {
