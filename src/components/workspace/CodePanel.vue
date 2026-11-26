@@ -1,0 +1,139 @@
+<script setup lang="ts">
+/**
+ * CodePanel.vue — C 语言伪代码面板
+ *
+ * 显示当前操作的 C 伪代码，高亮 currentLine。
+ * 同时显示中文注释 currentNote。
+ */
+import { computed, watch, nextTick, ref } from 'vue';
+import type { Step } from '@/types';
+import { SEQ_INIT, SEQ_INSERT, SEQ_REMOVE, SEQ_FIND, SEQ_UPDATE } from '@/data/code-snippets';
+import { useTheme } from '@/composables/useTheme';
+
+const props = defineProps<{
+  currentCode: 'init' | 'insert' | 'remove' | 'find' | 'update';
+  currentStepIndex: number;
+  steps: Step[];
+  currentNote: string;
+}>();
+
+const { theme } = useTheme();
+
+const scrollContainer = ref<HTMLDivElement | null>(null);
+
+const codeData = computed(() => {
+  switch (props.currentCode) {
+    case 'insert': return SEQ_INSERT;
+    case 'remove': return SEQ_REMOVE;
+    case 'find':   return SEQ_FIND;
+    case 'update': return SEQ_UPDATE;
+    default:       return SEQ_INIT;
+  }
+});
+
+// 当前高亮的行号
+const highlightLine = computed(() => {
+  if (props.currentStepIndex >= 0 && props.currentStepIndex < props.steps.length) {
+    return props.steps[props.currentStepIndex].codeLine;
+  }
+  return -1;
+});
+
+const titleMap = {
+  init: 'InitList — 初始化',
+  insert: 'ListInsert — 插入',
+  remove: 'ListDelete — 删除',
+  find: 'LocateElem — 查找',
+  update: 'ListUpdate — 修改',
+};
+
+// 自动滚动到高亮行
+watch(highlightLine, async () => {
+  await nextTick();
+  const container = scrollContainer.value;
+  if (!container) return;
+  const active = container.querySelector('[data-line-active="true"]');
+  if (active) {
+    const containerHeight = container.clientHeight;
+    const top = (active as HTMLElement).offsetTop;
+    container.scrollTo({
+      top: top - containerHeight / 2 + 16,
+      behavior: 'smooth',
+    });
+  }
+});
+</script>
+
+<template>
+  <div
+    class="h-full flex flex-col rounded-xl overflow-hidden border transition-colors"
+    :class="theme === 'dark'
+      ? 'bg-slate-900/80 border-slate-700'
+      : 'bg-white border-slate-200 shadow-sm'"
+  >
+    <!-- 头部：操作名 -->
+    <div
+      class="px-4 py-2.5 flex items-center justify-between border-b"
+      :class="theme === 'dark' ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'"
+    >
+      <div class="flex items-center gap-2">
+        <div class="w-2 h-2 rounded-full bg-blue-400" />
+        <span
+          class="text-sm font-mono font-semibold"
+          :class="theme === 'dark' ? 'text-slate-200' : 'text-slate-700'"
+        >
+          {{ titleMap[currentCode] }}
+        </span>
+      </div>
+      <span
+        class="text-xs font-mono"
+        :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
+      >
+        C 伪代码
+      </span>
+    </div>
+
+    <!-- 代码区 -->
+    <div ref="scrollContainer" class="flex-1 overflow-auto font-mono text-sm leading-7 p-3">
+      <div
+        v-for="(line, idx) in codeData.lines"
+        :key="idx"
+        :data-line-active="highlightLine === idx + 1"
+        class="relative flex items-start rounded transition-all duration-200"
+        :class="highlightLine === idx + 1
+          ? (theme === 'dark' ? 'bg-blue-500/20 -mx-3 px-3 border-l-2 border-blue-400' : 'bg-blue-50 -mx-3 px-3 border-l-2 border-blue-500')
+          : 'px-3'"
+      >
+        <!-- 行号 -->
+        <span
+          class="select-none w-6 shrink-0 text-right mr-3"
+          :class="highlightLine === idx + 1
+            ? (theme === 'dark' ? 'text-blue-400 font-bold' : 'text-blue-500 font-bold')
+            : (theme === 'dark' ? 'text-slate-600' : 'text-slate-400')"
+        >
+          {{ idx + 1 }}
+        </span>
+
+        <!-- 代码行 -->
+        <code
+          class="whitespace-pre flex-1"
+          :class="highlightLine === idx + 1
+            ? (theme === 'dark' ? 'text-blue-200' : 'text-slate-900 font-semibold')
+            : (theme === 'dark' ? 'text-slate-300' : 'text-slate-700')"
+        >{{ line }}</code>
+      </div>
+    </div>
+
+    <!-- 注释条 -->
+    <div
+      v-if="currentNote"
+      class="px-4 py-2.5 border-t text-sm"
+      :class="theme === 'dark'
+        ? 'bg-slate-800/60 border-slate-700 text-amber-300'
+        : 'bg-amber-50 border-amber-200 text-amber-700'"
+    >
+      <span class="font-semibold mr-1">💡</span>
+      {{ currentNote }}
+    </div>
+  </div>
+</template>
