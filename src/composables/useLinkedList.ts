@@ -200,14 +200,16 @@ export function useLinkedList(initialType: ListType = 'single') {
       },
     });
 
-    // Step N+4: 双向链表更新 originalNext.prev（它原来的前驱是 p，现在变成 s）
-    if (isDouble() && originalNext && pOriginalNextId !== state.headId) {
+    // Step N+4: 更新插入点后继的 prev（双向；循环链表尾插时后继就是 head）
+    if (isDouble() && originalNext) {
       steps.push({
         codeLine: 9, note: `s->next->prev = s`,
         action: () => {
           originalNext.prevId = sId;
-          originalNext.status = 'inserting';  // 它的 prev 弧线高亮，指向新节点 s
-          currentNote.value = `s->next->prev = s  ✅ 后继节点的 prev 已指向新节点`;
+          // head 不染绿，避免看起来像新节点；普通节点高亮便于看到 prev 指向新节点
+          const isHeadNode = originalNext.id === state.headId;
+          if (!isHeadNode) originalNext.status = 'inserting';
+          currentNote.value = `s->next->prev = s  ✅ ${isHeadNode ? 'head' : '后继节点'}的 prev 已指向新节点`;
         },
       });
     }
@@ -342,17 +344,17 @@ export function useLinkedList(initialType: ListType = 'single') {
       codeLine: 10, note: '释放 q 的内存',
       action: () => {
         if (qId) {
+          // 双向循环删尾：head.prev 必须先改指新的尾部 p，再删 q
+          // （否则 delete 之后 head.prev 还指向已删除的 q，访问会抛错导致动画卡死）
+          if (isDouble() && isCircular() && state.headId && p) {
+            const head = state.nodes[state.headId];
+            if (head && head.prevId === qId) head.prevId = p.id;
+          }
           delete state.nodes[qId];
           state.length--;
           // 更新 firstDataId
           if (state.headId) {
             state.firstDataId = state.nodes[state.headId]?.nextId ?? null;
-          }
-          // 双向循环：如果删的是尾部，更新 head.prev 指向新尾部
-          if (isDouble() && isCircular() && state.headId && p) {
-            // 找到新的尾部（走一圈到 head.prev）
-            const head = state.nodes[state.headId];
-            if (head.prevId) state.nodes[head.prevId].nextId = state.headId;
           }
         }
         resetStatuses();
