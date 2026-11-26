@@ -194,31 +194,33 @@ function arcAttrs(s: NodeStatus) {
   return { color: '#94A3B8', width: 2, marker: 'url(#arr-prev)', glow: false, dash: '5 4', opacity: 0.65 };
 }
 
-/** prev 弧线路径：目标在主链上从右侧进入，目标是游离节点则从下方指入节点本体 */
+/** prev 弧线路径：目标是游离节点时，从右侧指入它的右边缘（next 侧） */
 function prevCurveD(node: { x: number; y: number; prevId: string | null }): string {
   const tgt = node.prevId ? nodeById.value[node.prevId] : null;
   if (!tgt) return '';
   const sx = node.x;
   const sy = node.y + NODE_H / 2 + 4;
   if (!tgt.onMainChain) {
-    const ex = tgt.x + nodeW.value / 2;
-    const ey = tgt.y + NODE_H + 4;
-    return `M ${sx} ${sy} C ${sx - GAP / 2} ${sy + 28}, ${ex} ${ey + 30}, ${ex} ${ey}`;
+    // 终点 = 游离节点右边缘中心，从右侧绕入
+    const ex = tgt.x + nodeW.value;
+    const ey = tgt.y + NODE_H / 2;
+    return `M ${sx} ${sy} C ${sx - 34} ${sy + 30}, ${ex + 34} ${ey + 22}, ${ex} ${ey}`;
   }
   const ex = tgt.x + nodeW.value;
   const ey = tgt.y + NODE_H / 2 + 4;
   return `M ${sx} ${sy} C ${sx - GAP / 2} ${node.y + NODE_H + 18}, ${tgt.x + nodeW.value / 2} ${node.y + NODE_H + 18}, ${ex} ${ey}`;
 }
 
-/** 前驱 next 指针 → 游离新节点 的预览箭头 */
+/** 前驱 next 指针 → 游离新节点：从左侧指入它的左边缘（prev 侧） */
 function previewArrowD(node: { x: number; y: number; prevId: string | null }): string {
   const prev = node.prevId ? nodeById.value[node.prevId] : null;
   if (!prev || !prev.onMainChain) return '';
   const sx = prev.x + nodeW.value - 16;
   const sy = prev.y + NODE_H / 2;
-  const ex = node.x + nodeW.value / 2;
-  const ey = node.y + NODE_H + 3;
-  return `M ${sx} ${sy} C ${sx} ${sy - 34}, ${ex} ${ey + 26}, ${ex} ${ey}`;
+  // 终点 = 游离节点左边缘中心
+  const ex = node.x;
+  const ey = node.y + NODE_H / 2;
+  return `M ${sx} ${sy} C ${sx} ${sy - 40}, ${ex - 36} ${ey}, ${ex} ${ey}`;
 }
 
 function lineAttrs(fromStatus: NodeStatus) {
