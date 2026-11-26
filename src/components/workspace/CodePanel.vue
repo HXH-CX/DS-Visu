@@ -8,9 +8,11 @@
 import { computed, watch, nextTick, ref } from 'vue';
 import type { Step } from '@/types';
 import { SEQ_INIT, SEQ_INSERT, SEQ_REMOVE, SEQ_FIND, SEQ_UPDATE } from '@/data/code-snippets';
+import { LL_INIT, LL_INSERT, LL_REMOVE, LL_FIND } from '@/data/code-snippets-linked-list';
 import { useTheme } from '@/composables/useTheme';
 
 const props = defineProps<{
+  listType: 'sequence' | 'linked';
   currentCode: 'init' | 'insert' | 'remove' | 'find' | 'update';
   currentStepIndex: number;
   steps: Step[];
@@ -22,30 +24,30 @@ const { theme } = useTheme();
 const scrollContainer = ref<HTMLDivElement | null>(null);
 
 const codeData = computed(() => {
+  const linked = props.listType === 'linked';
   switch (props.currentCode) {
-    case 'insert': return SEQ_INSERT;
-    case 'remove': return SEQ_REMOVE;
-    case 'find':   return SEQ_FIND;
+    case 'insert': return linked ? LL_INSERT : SEQ_INSERT;
+    case 'remove': return linked ? LL_REMOVE : SEQ_REMOVE;
+    case 'find':   return linked ? LL_FIND : SEQ_FIND;
     case 'update': return SEQ_UPDATE;
-    default:       return SEQ_INIT;
+    default:       return linked ? LL_INIT : SEQ_INIT;
   }
 });
 
-// 当前高亮的行号
-const highlightLine = computed(() => {
-  if (props.currentStepIndex >= 0 && props.currentStepIndex < props.steps.length) {
-    return props.steps[props.currentStepIndex].codeLine;
-  }
-  return -1;
-});
-
-const titleMap = {
+const titleMap: Record<string, string> = {
   init: 'InitList — 初始化',
   insert: 'ListInsert — 插入',
   remove: 'ListDelete — 删除',
   find: 'LocateElem — 查找',
   update: 'ListUpdate — 修改',
 };
+
+const highlightLine = computed(() => {
+  if (props.currentStepIndex >= 0 && props.currentStepIndex < props.steps.length) {
+    return props.steps[props.currentStepIndex].codeLine;
+  }
+  return -1;
+});
 
 // 自动滚动到高亮行
 watch(highlightLine, async () => {

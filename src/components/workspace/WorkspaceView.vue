@@ -1,18 +1,19 @@
 <script setup lang="ts">
 /**
  * WorkspaceView.vue — 工作台主视图
- *
- * 组装顺序表的：
- *   TabBar（顶部） + 左 OperationPanel + 中 Canvas + 下 CodePanel + PlayControls
+ * 支持顺序表 / 链表 Tab 切换
  */
-import { computed, watch } from 'vue';
-import { ArrowLeft, BarChart3, Sun, Moon } from 'lucide-vue-next';
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
+import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
 import { useSequenceList } from '@/composables/useSequenceList';
+import { useLinkedList } from '@/composables/useLinkedList';
 import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
+import { LL_PRESET_SCENES } from '@/data/code-snippets-linked-list';
 
 import SequenceListCanvas from '@/components/canvas/SequenceListCanvas.vue';
+import LinkedListCanvas from '@/components/canvas/LinkedListCanvas.vue';
 import CodePanel from '@/components/workspace/CodePanel.vue';
 import OperationPanel from '@/components/workspace/OperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
@@ -20,98 +21,120 @@ import PlayControls from '@/components/workspace/PlayControls.vue';
 const props = defineProps<{
   initialTab?: 'sequence' | 'linked';
 }>();
-
-const emit = defineEmits<{
-  back: [];
-}>();
+const emit = defineEmits<{ back: [] }>();
 
 const { theme, toggle } = useTheme();
 
-// ========== 顺序表 composable ==========
-const list = useSequenceList();
+// ========== Tab 状态 ==========
+const activeTab = ref<'sequence' | 'linked'>(props.initialTab ?? 'sequence');
 
-// ========== 动画引擎 ==========
+// ========== 两个 composable ==========
+const seqList = useSequenceList();
+const llList = useLinkedList();
 const anim = useAnimation();
 
+// 当前激活的 list（根据 Tab）
+const currentList = computed(() => (activeTab.value === 'sequence' ? seqList : llList));
+
+// 统一当前 state 引用（给模板用）
+const currentState = computed(() => currentList.value.state);
+const currentCode = computed(() => currentList.value.currentCode.value);
+const currentNote = computed(() => currentList.value.currentNote.value);
+
+// Tab 元信息
+const tabs = [
+  { key: 'sequence' as const, label: '顺序表', title: '顺序表 · 工作台', subtitle: 'Sequence List' },
+  { key: 'linked' as const, label: '单链表', title: '单链表 · 工作台', subtitle: 'Singly Linked List' },
+];
+
+const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
+const currentSubtitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.subtitle);
+
+// ========== 操作事件 ==========
 const isBusy = computed(() => anim.isPlaying.value);
 
-// ========== 事件处理 ==========
-
-function handleInsert(index: number, value: number | string) {
+function doInsert(index: number, value: number | string) {
   anim.reset();
-  const steps = list.insert(index, value);
+  const steps = currentList.value.insert(index, value);
   anim.play(steps);
 }
-function handleRemove(index: number) {
+function doRemove(index: number) {
   anim.reset();
-  const steps = list.remove(index);
+  const steps = currentList.value.remove(index);
   anim.play(steps);
 }
-function handleUpdate(index: number, value: number | string) {
+function doUpdate(index: number, value: number | string) {
   anim.reset();
-  const steps = list.update(index, value);
-  anim.play(steps);
+  if (activeTab.value === 'sequence') {
+    anim.play(seqList.update(index, value));
+  } else {
+    anim.play(llList.insert(index, value));
+  }
 }
-function handleFind(value: number | string) {
+function doFind(value: number | string) {
   anim.reset();
-  const steps = list.find(value);
-  anim.play(steps);
+  anim.play(currentList.value.find(value));
 }
-function handleCreateRandom(count: number, capacity: number) {
+function doCreateRandom(count: number, capacity: number) {
   anim.reset();
-  list.randomFill(count, capacity);
+  if (activeTab.value === 'sequence') seqList.randomFill(count, capacity);
+  else {
+    const vals: (number | string)[] = [];
+    for (let i = 0; i < count; i++) vals.push(Math.floor(Math.random() * 90) + 10);
+    llList.quickBuild(vals, true);
+  }
 }
-function handleClear() {
+function doClear() {
   anim.reset();
-  list.clear();
+  currentList.value.clear();
 }
-
-function handlePlayPreset(sceneId: string) {
+function doPlayPreset(sceneId: string) {
   anim.reset();
-  const scene = SEQ_PRESET_SCENES.find((s) => s.id === sceneId);
+  const scenes = activeTab.value === 'sequence' ? SEQ_PRESET_SCENES : LL_PRESET_SCENES;
+  const scene = scenes.find((s) => s.id === sceneId);
   if (!scene) return;
 
-  // 先随机建表（按操作序列第一个来估算初始大小）
-  // 简化：先随机建 3 个，然后依次播放每个操作
-  list.randomFill(3, 10);
+  // 初始建表
+  if (activeTab.value === 'sequence') {
+    seqList.randomFill(3, 10);
+  } else {
+    llList.quickBuild([10, 20, 30, 40, 50], true);
+  }
 
-  // 把每个操作变成 Step[] 合并播放
   const allSteps: Parameters<typeof anim.play>[0] = [];
   for (const op of scene.operations) {
-    let opSteps: Awaited<ReturnType<typeof list.insert>> | null = null;
-    switch (op.type) {
-      case 'insert':
-        opSteps = list.insert(op.index ?? list.state.length, op.value as number | string);
-        break;
-      case 'remove':
-        opSteps = list.remove(op.index ?? list.state.length - 1);
-        break;
-      case 'update':
-        opSteps = list.update(op.index ?? 0, op.value as number | string);
-        break;
-      case 'find':
-        opSteps = list.find(op.findValue as number | string);
-        break;
+    if (activeTab.value === 'sequence') {
+      switch (op.type) {
+        case 'insert': allSteps.push(...seqList.insert(op.index ?? seqList.state.length, op.value as number | string)); break;
+        case 'remove': allSteps.push(...seqList.remove(op.index ?? seqList.state.length - 1)); break;
+        case 'update': allSteps.push(...seqList.update(op.index ?? 0, op.value as number | string)); break;
+        case 'find': allSteps.push(...seqList.find(op.findValue as number | string)); break;
+      }
+    } else {
+      switch (op.type) {
+        case 'insert': allSteps.push(...llList.insert(op.index ?? llList.state.length, op.value as number | string)); break;
+        case 'remove': allSteps.push(...llList.remove(op.index ?? llList.state.length - 1)); break;
+        case 'find': allSteps.push(...llList.find(op.findValue as number | string)); break;
+      }
     }
-    if (opSteps) allSteps.push(...opSteps);
   }
   anim.play(allSteps);
 }
 
-// ========== 页面加载时初始化一下 ==========
+// ========== Tab 切换时重建 ==========
 watch(
-  () => props.initialTab,
-  () => {
-    // 自动随机填 5 个元素让画布有东西看
-    list.randomFill(5, 10);
+  activeTab,
+  (newTab) => {
+    anim.reset();
+    if (newTab === 'sequence') seqList.randomFill(5, 10);
+    else llList.quickBuild([10, 20, 30, 40, 50], true);
   },
   { immediate: true }
 );
 
-// ========== 键盘快捷键 ==========
-import { onMounted, onUnmounted } from 'vue';
+// ========== 快捷键 ==========
 function handleKeydown(e: KeyboardEvent) {
-  if (e.target instanceof HTMLInputElement) return; // 输入框里不触发
+  if (e.target instanceof HTMLInputElement) return;
   if (e.code === 'Space') {
     e.preventDefault();
     if (anim.isPlaying.value) anim.pause();
@@ -155,29 +178,37 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <ArrowLeft class="w-4 h-4" />
         </button>
 
-        <!-- Logo + 标题 -->
-        <div class="flex items-center gap-2.5">
-          <div
-            class="w-8 h-8 rounded-lg flex items-center justify-center"
-            :class="theme === 'dark'
-              ? 'bg-gradient-to-br from-blue-500 via-violet-500 to-pink-500 shadow-md shadow-violet-500/30'
-              : 'bg-gradient-to-br from-blue-500 to-indigo-600 shadow-sm shadow-blue-500/20'"
+        <!-- Tab 切换 -->
+        <div
+          class="flex rounded-lg p-1 border"
+          :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
+        >
+          <button
+            v-for="tab in tabs"
+            :key="tab.key"
+            class="px-4 py-1.5 rounded-md text-sm font-semibold transition-all"
+            :class="activeTab === tab.key
+              ? 'bg-gradient-to-r from-blue-500 to-violet-500 text-white shadow-md'
+              : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
+            @click="activeTab = tab.key"
           >
-            <BarChart3 class="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <div class="font-bold text-sm">顺序表 · 工作台</div>
-            <div
-              class="text-xs font-mono"
-              :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
-            >
-              DS-Visu / Sequence List
-            </div>
+            {{ tab.label }}
+          </button>
+        </div>
+
+        <!-- 当前标题 -->
+        <div class="hidden sm:block">
+          <div class="font-bold text-sm">{{ currentTitle }}</div>
+          <div
+            class="text-xs font-mono"
+            :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
+          >
+            DS-Visu / {{ currentSubtitle }}
           </div>
         </div>
       </div>
 
-      <!-- 右侧：快捷键提示 + 主题切换 -->
+      <!-- 右侧 -->
       <div class="flex items-center gap-4">
         <div
           class="hidden md:flex items-center gap-2 text-xs"
@@ -185,10 +216,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         >
           <kbd class="px-1.5 py-0.5 rounded" :class="theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'">Space</kbd> 播放/暂停
           <kbd class="px-1.5 py-0.5 rounded" :class="theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'">→</kbd> 单步
-          <kbd class="px-1.5 py-0.5 rounded" :class="theme === 'dark' ? 'bg-slate-800' : 'bg-slate-100'">Esc</kbd> 返回
         </div>
 
-        <!-- 主题切换 -->
         <button
           class="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:scale-110"
           :class="theme === 'dark'
@@ -203,61 +232,66 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
     </header>
 
     <!-- ========== 主内容 ========== -->
-    <main class="flex-1 grid gap-4 p-4 md:p-6 overflow-hidden"
-      style="grid-template-columns: 280px 1fr; grid-template-rows: 1fr auto minmax(180px, 220px);"
-    >
+    <main class="flex-1 flex gap-4 p-4 md:p-6 overflow-hidden">
       <!-- 左：操作面板 -->
-      <aside class="row-span-3 min-h-0">
+      <aside class="w-[280px] shrink-0">
         <OperationPanel
-          :state="list.state"
+          :state="currentState"
+          :list-type="activeTab"
           :disabled="isBusy"
-          @create-random="handleCreateRandom"
-          @insert="handleInsert"
-          @remove="handleRemove"
-          @update="handleUpdate"
-          @find="handleFind"
-          @clear="handleClear"
-          @play-preset="handlePlayPreset"
+          @create-random="doCreateRandom"
+          @insert="doInsert"
+          @remove="doRemove"
+          @update="doUpdate"
+          @find="doFind"
+          @clear="doClear"
+          @play-preset="doPlayPreset"
         />
       </aside>
 
-      <!-- 中：Canvas -->
-      <section class="min-h-0 overflow-hidden rounded-xl border transition-colors"
-        :class="theme === 'dark'
-          ? 'bg-slate-900/50 border-slate-800'
-          : 'bg-white border-slate-200 shadow-sm'"
-      >
-        <SequenceListCanvas :state="list.state" />
-      </section>
+      <!-- 右：Canvas + PlayControls + CodePanel -->
+      <div class="flex-1 flex flex-col gap-4 min-w-0 overflow-auto">
+        <!-- Canvas -->
+        <section
+          class="rounded-xl border transition-colors shrink-0"
+          :class="theme === 'dark'
+            ? 'bg-slate-900/50 border-slate-800'
+            : 'bg-white border-slate-200 shadow-sm'"
+        >
+          <SequenceListCanvas v-if="activeTab === 'sequence'" :state="seqList.state" />
+          <LinkedListCanvas v-else :state="llList.state" />
+        </section>
 
-      <!-- 下：PlayControls（横跨 canvas 和 code） -->
-      <div class="col-start-2">
-        <PlayControls
-          :is-playing="anim.isPlaying.value"
-          :is-paused="anim.isPaused.value"
-          :has-started="anim.hasStarted.value"
-          :is-finished="anim.isFinished.value"
-          :total-steps="anim.totalSteps.value"
-          :current-step-index="anim.currentIndex.value"
-          :speed="anim.speed.value"
-          @play="anim.play()"
-          @pause="anim.pause()"
-          @resume="anim.resume()"
-          @step="anim.step()"
-          @reset="anim.reset()"
-          @set-speed="anim.setSpeed"
-        />
+        <!-- PlayControls -->
+        <div class="shrink-0">
+          <PlayControls
+            :is-playing="anim.isPlaying.value"
+            :is-paused="anim.isPaused.value"
+            :has-started="anim.hasStarted.value"
+            :is-finished="anim.isFinished.value"
+            :total-steps="anim.totalSteps.value"
+            :current-step-index="anim.currentIndex.value"
+            :speed="anim.speed.value"
+            @play="anim.play()"
+            @pause="anim.pause()"
+            @resume="anim.resume()"
+            @step="anim.step()"
+            @reset="anim.reset()"
+            @set-speed="anim.setSpeed"
+          />
+        </div>
+
+        <!-- CodePanel -->
+        <section class="shrink-0">
+          <CodePanel
+            :list-type="activeTab"
+            :current-code="currentCode"
+            :current-step-index="anim.currentIndex.value"
+            :steps="anim.steps.value"
+            :current-note="currentNote"
+          />
+        </section>
       </div>
-
-      <!-- 最下：代码面板 -->
-      <section class="col-start-2 min-h-0">
-        <CodePanel
-          :current-code="list.currentCode.value"
-          :current-step-index="anim.currentIndex.value"
-          :steps="anim.steps.value"
-          :current-note="list.currentNote.value"
-        />
-      </section>
     </main>
   </div>
 </template>

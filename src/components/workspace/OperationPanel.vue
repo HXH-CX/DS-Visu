@@ -13,13 +13,15 @@
 import { ref, computed } from 'vue';
 import { Plus, Minus, Pencil, Search, Trash2, Shuffle, Play } from 'lucide-vue-next';
 import { useTheme } from '@/composables/useTheme';
-import type { SequenceListState } from '@/types';
+import type { SequenceListState, LinkedListState } from '@/types';
 import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
 
-const props = defineProps<{
-  state: SequenceListState;
+interface Props {
+  state: SequenceListState | LinkedListState;
+  listType?: 'sequence' | 'linked';
   disabled?: boolean;
-}>();
+}
+const props = defineProps<Props>();
 
 const emit = defineEmits<{
   createRandom: [count: number, capacity: number];
@@ -34,6 +36,12 @@ const emit = defineEmits<{
 const { theme } = useTheme();
 
 const activeTab = ref<'insert' | 'remove' | 'update' | 'find'>('insert');
+
+// 链表没有 capacity，用 length 代替
+const capacity = computed(() =>
+  'capacity' in props.state ? (props.state as SequenceListState).capacity : Math.max(props.state.length, 10)
+);
+const isLinked = computed(() => props.listType === 'linked');
 
 // 插入参数
 const insertIndex = ref(0);
@@ -82,7 +90,7 @@ function onFind() {
 }
 
 function onRandom() {
-  const c = clamp(createCount.value, 1, props.state.capacity);
+  const c = clamp(createCount.value, 1, capacity.value);
   const cap = clamp(createCapacity.value, 5, 20);
   emit('createRandom', c, cap);
 }
@@ -101,12 +109,15 @@ interface TabDef {
   label: string;
   icon: any;
 }
-const tabs: TabDef[] = [
+const allTabs: TabDef[] = [
   { key: 'insert', label: '插入', icon: Plus },
   { key: 'remove', label: '删除', icon: Minus },
   { key: 'update', label: '修改', icon: Pencil },
   { key: 'find', label: '查找', icon: Search },
 ];
+const tabs = computed(() =>
+  allTabs.filter((t) => !isLinked.value || t.key !== 'update')
+);
 </script>
 
 <template>
@@ -131,7 +142,7 @@ const tabs: TabDef[] = [
         class="mt-1 text-xs font-mono"
         :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'"
       >
-        length = {{ state.length }} / capacity = {{ state.capacity }}
+        length = {{ state.length }} / capacity = {{ capacity }}
       </div>
     </div>
 
@@ -276,7 +287,7 @@ const tabs: TabDef[] = [
         <button
           class="w-full py-2 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors"
           :class="theme === 'dark' ? 'bg-blue-600 hover:bg-blue-500' : 'bg-blue-500 hover:bg-blue-600'"
-          :disabled="!canOperate || state.length >= state.capacity"
+          :disabled="!canOperate || state.length >= capacity"
           @click="onInsert"
         >
           <Plus class="w-4 h-4" />
