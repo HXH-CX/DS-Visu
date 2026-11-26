@@ -78,11 +78,13 @@ const renderNodes = computed(() => {
       const n = nodes[id];
       if (n.status !== 'inserting' && n.status !== 'deleting') continue;
       let targetX: number;
-      // 游离节点定位：放在它将要指向的那个节点（nextId）的正上方
-      // 例外：循环链表尾插时 nextId 指向 head（在画面最左），应放在最后一个节点右侧
+      // 游离节点定位：悬在"前驱与后继之间的空隙正上方"（即插入点中间），
+      // 而不是对齐某个方块的坐标
+      // 例外：循环链表尾插时 nextId 指向 head（画面最左），应放在最后一个节点右侧
       const nextNode = n.nextId ? mainList.find(m => m.id === n.nextId) : undefined;
       if (nextNode && !(isCircular.value && n.nextId === props.state.headId)) {
-        targetX = nextNode.x;
+        // 空隙中点 = next.x - GAP/2，再减去自身一半宽度
+        targetX = nextNode.x - (NODE_W + GAP) / 2;
       } else {
         targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
       }
@@ -307,6 +309,20 @@ function lineAttrs(fromStatus: NodeStatus) {
             />
           </template>
         </g>
+      </g>
+
+      <!-- ====== 游离节点的"插入点"指示箭头：从游离方块指向两方块之间的空隙 ====== -->
+      <g v-for="node in renderNodes" :key="'stray-arrow-' + node.id">
+        <template v-if="!node.onMainChain && isInserting(node.status)">
+          <line
+            :x1="node.x + NODE_W / 2"
+            :y1="node.y + NODE_H + 3"
+            :x2="node.x + NODE_W / 2"
+            :y2="70 + NODE_H / 2 - 6"
+            stroke="#34D399" stroke-width="2" stroke-dasharray="5 4"
+            marker-end="url(#arr-green)" opacity="0.9"
+          />
+        </template>
       </g>
 
       <!-- ====== 节点 ====== -->
