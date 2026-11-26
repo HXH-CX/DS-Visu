@@ -79,11 +79,18 @@ const renderNodes = computed(() => {
       if (n.status !== 'inserting' && n.status !== 'deleting') continue;
       let targetX: number;
       if (n.nextId && nodes[n.nextId]) {
-        const nextMainIdx = mainList.findIndex(m => m.id === n.nextId);
-        if (nextMainIdx >= 0) {
-          targetX = mainList[nextMainIdx].x - NODE_W - GAP;
+        // 循环链表特殊处理：nextId 指向 headId → 尾插（插在最后一个节点之后）
+        if (isCircular.value && n.nextId === props.state.headId) {
+          // 找到 mainList 最后一个节点（head 不算，是最后一个数据节点）
+          const lastDataIdx = mainList.length - 1;
+          targetX = mainList[lastDataIdx].x + NODE_W + GAP;
         } else {
-          targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
+          const nextMainIdx = mainList.findIndex(m => m.id === n.nextId);
+          if (nextMainIdx >= 0) {
+            targetX = mainList[nextMainIdx].x - NODE_W - GAP;
+          } else {
+            targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
+          }
         }
       } else {
         targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
