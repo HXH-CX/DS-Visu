@@ -258,8 +258,8 @@ function lineAttrs(fromStatus: NodeStatus) {
         </text>
       </template>
 
-      <!-- ====== next 连接线 ====== -->
-      <g v-for="node in renderNodes" :key="'l-' + node.id">
+      <!-- ====== next 连接线（只画主链节点，游离节点不画） ====== -->
+      <g v-for="node in mainChainOnly" :key="'l-' + node.id">
         <template v-if="node.nextId && getNode(node.nextId)">
           <line
             :x1="node.x + NODE_W"
@@ -280,7 +280,7 @@ function lineAttrs(fromStatus: NodeStatus) {
                      repeatCount="indefinite" />
           </line>
         </template>
-        <template v-else-if="node.onMainChain && !isCircular">
+        <template v-else-if="!isCircular">
           <!-- 非循环尾部 → NULL -->
           <line
             :x1="node.x + NODE_W"
