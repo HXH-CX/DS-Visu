@@ -201,10 +201,11 @@ function prevCurveD(node: { x: number; y: number; prevId: string | null }): stri
   const sx = node.x;
   const sy = node.y + NODE_H / 2 + 4;
   if (!tgt.onMainChain) {
-    // 终点 = 游离节点右边缘中心，从右侧绕入
+    // 目标还是游离节点：沿链下方绕行，最后从右侧抬升进入"右边缘(next 侧)"
     const ex = tgt.x + nodeW.value;
     const ey = tgt.y + NODE_H / 2;
-    return `M ${sx} ${sy} C ${sx - 34} ${sy + 30}, ${ex + 34} ${ey + 22}, ${ex} ${ey}`;
+    const bottom = Math.max(node.y, tgt.y) + NODE_H + 42;
+    return `M ${sx} ${sy} C ${sx} ${bottom}, ${ex + 56} ${bottom}, ${ex} ${ey}`;
   }
   const ex = tgt.x + nodeW.value;
   const ey = tgt.y + NODE_H / 2 + 4;
@@ -221,6 +222,15 @@ function previewArrowD(node: { x: number; y: number; prevId: string | null }): s
   const ex = node.x;
   const ey = node.y + NODE_H / 2;
   return `M ${sx} ${sy} C ${sx} ${sy - 40}, ${ex - 36} ${ey}, ${ex} ${ey}`;
+}
+
+/** prev 弧线样式：目标为游离新节点时统一点亮为绿色（表示"指向新节点"） */
+function prevArcStyle(node: { status: NodeStatus; prevId: string | null }) {
+  const tgt = node.prevId ? nodeById.value[node.prevId] : null;
+  if (tgt && !tgt.onMainChain) {
+    return { color: '#34D399', width: 2.6, marker: 'url(#arr-green)', glow: false, dash: '6 4', opacity: 0.95 };
+  }
+  return arcAttrs(node.status);
 }
 
 function lineAttrs(fromStatus: NodeStatus) {
@@ -357,13 +367,13 @@ function lineAttrs(fromStatus: NodeStatus) {
           <template v-if="node.prevId && node.prevId !== node.id && getNode(node.prevId)">
             <path
               :d="prevCurveD(node)"
-              :stroke="arcAttrs(node.status).color"
-              :stroke-width="arcAttrs(node.status).width"
+              :stroke="prevArcStyle(node).color"
+              :stroke-width="prevArcStyle(node).width"
               fill="none"
-              :marker-end="arcAttrs(node.status).marker"
-              :stroke-dasharray="arcAttrs(node.status).dash"
-              :stroke-opacity="arcAttrs(node.status).opacity"
-              :filter="arcAttrs(node.status).glow ? 'url(#glow)' : undefined"
+              :marker-end="prevArcStyle(node).marker"
+              :stroke-dasharray="prevArcStyle(node).dash"
+              :stroke-opacity="prevArcStyle(node).opacity"
+              :filter="prevArcStyle(node).glow ? 'url(#glow)' : undefined"
               class="transition-all duration-300"
             >
               <animate v-if="isPointerActive(node.status) || isDisconnecting(node.status)"
