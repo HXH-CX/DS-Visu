@@ -27,7 +27,7 @@ function handleEnter(type: string) {
     <div class="relative z-10 min-h-screen flex flex-col">
       <!-- ========== 顶部导航 ========== -->
       <header
-        class="px-8 py-5 flex items-center justify-between animate-fade-in-up"
+        class="px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between animate-fade-in-up"
       >
         <!-- Logo + 品牌 -->
         <div class="flex items-center gap-3">
@@ -52,7 +52,7 @@ function handleEnter(type: string) {
         <div class="flex items-center gap-3">
           <!-- 状态标签（深浅切换） -->
           <div
-            class="flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-colors"
+            class="hidden sm:flex items-center gap-2 px-4 py-2 rounded-full text-sm transition-colors"
             :class="theme === 'dark'
               ? 'glass text-slate-300'
               : 'glass-light text-slate-600'"
@@ -84,11 +84,11 @@ function handleEnter(type: string) {
       </header>
 
       <!-- ========== Hero 区域 ========== -->
-      <main class="flex-1 flex flex-col items-center justify-center px-8 -mt-8">
-        <div class="text-center mb-14 max-w-3xl">
+      <main class="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 -mt-4 sm:-mt-8">
+        <div class="text-center mb-10 sm:mb-14 max-w-3xl">
           <!-- 小标签 -->
           <div
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium mb-8 animate-fade-in-up delay-100 transition-colors"
+            class="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-medium mb-6 sm:mb-8 animate-fade-in-up delay-100 transition-colors"
             :class="theme === 'dark'
               ? 'glass text-slate-200'
               : 'glass-light text-slate-600'"
@@ -102,7 +102,7 @@ function handleEnter(type: string) {
 
           <!-- 主标题 -->
           <h1
-            class="text-6xl md:text-7xl lg:text-8xl font-black mb-5 tracking-tight leading-[1.05] animate-fade-in-up delay-200"
+            class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black mb-5 tracking-tight leading-[1.05] animate-fade-in-up delay-200"
           >
             <span
               :class="theme === 'dark' ? 'text-white' : 'text-slate-800'"
@@ -113,7 +113,7 @@ function handleEnter(type: string) {
 
           <!-- 副标题 -->
           <p
-            class="text-lg md:text-xl leading-relaxed max-w-xl mx-auto animate-fade-in-up delay-300 transition-colors"
+            class="text-base sm:text-lg md:text-xl leading-relaxed max-w-xl mx-auto px-2 animate-fade-in-up delay-300 transition-colors"
             :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-600'"
           >
             通过
@@ -155,16 +155,16 @@ function handleEnter(type: string) {
           <EntryCard
             title="顺序表"
             subtitle="Sequential List"
-            description="数组实现的线性结构，支持随机访问。可视化插入、删除时元素的整体移动。"
+            description="数组实现的线性表，按下标随机访问。插入、删除时元素整体后移/前移的过程一目了然。"
             accent-color="blue"
             icon="sequence"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />
           <EntryCard
-            title="单链表"
-            subtitle="Singly Linked List"
-            description="通过指针串联的节点，支持带头/不带头结点。观察指针如何重新连接。"
+            title="链表"
+            subtitle="Linked List · 4 种形态"
+            description="指针串联的节点，含单向、单向循环、双向、双向循环。看清每一个指针断开与重新连接的瞬间。"
             accent-color="indigo"
             icon="linked"
             :is-dark="theme === 'dark'"
@@ -174,7 +174,7 @@ function handleEnter(type: string) {
 
         <!-- 底部特性 -->
         <div
-          class="mt-14 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm transition-colors"
+          class="mt-10 sm:mt-14 flex flex-wrap items-center justify-center gap-x-5 sm:gap-x-8 gap-y-3 text-xs sm:text-sm transition-colors"
           :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'"
         >
           <div class="flex items-center gap-2">
@@ -210,7 +210,7 @@ function handleEnter(type: string) {
 
       <!-- 底部 -->
       <footer
-        class="px-8 py-6 text-center text-sm transition-colors"
+        class="px-4 sm:px-8 py-5 sm:py-6 text-center text-xs sm:text-sm transition-colors"
         :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
       >
         <p>为《数据结构》课程打造 · Made with Vue 3 + TailwindCSS</p>

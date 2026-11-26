@@ -229,7 +229,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
   >
     <!-- ========== 顶部 ========== -->
     <header
-      class="px-6 py-4 flex items-center justify-between border-b transition-colors"
+      class="px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 border-b transition-colors"
       :class="theme === 'dark'
         ? 'border-slate-800 bg-slate-950/50 backdrop-blur'
         : 'border-slate-200 bg-white/70 backdrop-blur'"
@@ -278,7 +278,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
       </div>
 
       <!-- 链表类型二级选择器（只在链表 Tab 时显示） -->
-      <div v-if="activeTab === 'linked'" class="hidden lg:flex items-center gap-2">
+      <div v-if="activeTab === 'linked'" class="hidden md:flex items-center gap-2">
         <div
           class="flex rounded-lg p-1 border"
           :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
@@ -322,9 +322,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
     </header>
 
     <!-- ========== 主内容 ========== -->
-    <main class="flex-1 flex gap-4 p-4 md:p-6 overflow-hidden">
-      <!-- 左：操作面板 -->
-      <aside class="w-[280px] shrink-0">
+    <main class="flex-1 flex flex-col lg:flex-row gap-3 md:gap-4 p-3 md:p-6 overflow-auto lg:overflow-hidden">
+      <!-- 左：操作面板（手机端在上方，占满宽度） -->
+      <aside class="w-full lg:w-[280px] shrink-0">
         <OperationPanel
           :state="currentState"
           :list-type="activeTab"
