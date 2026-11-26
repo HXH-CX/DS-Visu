@@ -47,8 +47,8 @@ const isLinked = computed(() => props.listType === 'linked');
 const insertIndex = ref(0);
 const insertValue = ref<string>('42');
 
-// 删除参数
-const removeIndex = ref(0);
+// 删除参数（1 基：第几个元素）
+const removeIndex = ref(1);
 
 // 修改参数
 const updateIndex = ref(0);
@@ -73,8 +73,9 @@ function onInsert() {
 }
 
 function onRemove() {
-  const idx = clamp(removeIndex.value, 0, props.state.length - 1);
-  emit('remove', idx);
+  // 界面按 1 基序位输入（第 i 个），内部换成 0 基下标
+  const pos = clamp(removeIndex.value, 1, props.state.length);
+  emit('remove', pos - 1);
 }
 
 function onUpdate() {
@@ -302,13 +303,13 @@ const tabs = computed(() =>
             class="block text-xs mb-1 font-medium"
             :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'"
           >
-            删除位置 (0 ~ {{ Math.max(0, state.length - 1) }})
+            删除第几个 (1 ~ {{ Math.max(1, state.length) }})
           </label>
           <input
             v-model.number="removeIndex"
             type="number"
-            :min="0"
-            :max="state.length - 1"
+            :min="1"
+            :max="Math.max(1, state.length)"
             class="w-full px-3 py-2 rounded-md border text-sm font-mono"
             :class="theme === 'dark'
               ? 'bg-slate-800 border-slate-600 text-slate-200 focus:border-red-500'

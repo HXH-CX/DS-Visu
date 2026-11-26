@@ -78,20 +78,11 @@ const renderNodes = computed(() => {
       const n = nodes[id];
       if (n.status !== 'inserting' && n.status !== 'deleting') continue;
       let targetX: number;
-      if (n.nextId && nodes[n.nextId]) {
-        // 循环链表特殊处理：nextId 指向 headId → 尾插（插在最后一个节点之后）
-        if (isCircular.value && n.nextId === props.state.headId) {
-          // 找到 mainList 最后一个节点（head 不算，是最后一个数据节点）
-          const lastDataIdx = mainList.length - 1;
-          targetX = mainList[lastDataIdx].x + NODE_W + GAP;
-        } else {
-          const nextMainIdx = mainList.findIndex(m => m.id === n.nextId);
-          if (nextMainIdx >= 0) {
-            targetX = mainList[nextMainIdx].x - NODE_W - GAP;
-          } else {
-            targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
-          }
-        }
+      // 游离节点定位：放在它将要指向的那个节点（nextId）的正上方
+      // 例外：循环链表尾插时 nextId 指向 head（在画面最左），应放在最后一个节点右侧
+      const nextNode = n.nextId ? mainList.find(m => m.id === n.nextId) : undefined;
+      if (nextNode && !(isCircular.value && n.nextId === props.state.headId)) {
+        targetX = nextNode.x;
       } else {
         targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
       }
@@ -127,7 +118,8 @@ const svgHeight = 200;  // 多一点空间画循环弧形箭头
 const headTip = computed(() => {
   const first = mainChainOnly.value[0];
   if (!first) return null;
-  return { x: first.x + NODE_W, y: first.y - 2 };
+  // 指向头结点顶部中心（避免落在右边缘、与上方游离节点/文字重叠）
+  return { x: first.x + NODE_W / 2, y: first.y - 2 };
 });
 
 // 循环链表：尾部 → head 的弧形箭头
@@ -334,7 +326,7 @@ function lineAttrs(fromStatus: NodeStatus) {
           <line :x1="DATA_W" y1="0" :x2="DATA_W" :y2="NODE_H"
                 :stroke="nodeColors(node.status, node.isHead).o" stroke-width="1" stroke-opacity="0.6" />
           <!-- 指针域 -->
-          <rect :x="DATA_W" y="0" :width="PTR_W" :height="NODE_H" rx="0 6 6 0"
+          <rect :x="DATA_W" y="0" :width="PTR_W" :height="NODE_H" rx="0"
                 :fill="(isPointerActive(node.status) || isDisconnecting(node.status))
                   ? (theme === 'dark' ? 'rgba(139,92,246,0.3)' : 'rgba(139,92,246,0.12)')
                   : (theme === 'dark' ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.035)')"
