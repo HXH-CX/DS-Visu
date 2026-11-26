@@ -3,8 +3,10 @@
  *
  * 核心思想：
  *   - 所有操作返回 Step[]，由 useAnimation 逐个播放
- *   - 每个 Step 改变 nodes Map 中的某些节点（状态/指针）
- *   - Canvas 通过 watch 到状态变化后，重新计算布局坐标
+ *   - 每个 Step 改变 nodes Record 中的某些节点（状态/指针）
+ *   - ⚠️ nodes 用 Record<string, ListNode> 而不是 Map，
+ *      因为 Vue 3 reactive() 会深度代理普通对象的属性变化，
+ *      但不会深度代理 Map 内的值对象
  */
 import { reactive, ref } from 'vue';
 import type { LinkedListState, ListNode, Step } from '@/types';
@@ -21,14 +23,12 @@ function createNode(value: number | string, nxtId: string | null = null, hasHead
     value,
     nextId: nxtId,
     status: 'normal',
-    x: 0,
-    y: 0,
   };
 }
 
 export function useLinkedList() {
   const state = reactive<LinkedListState>({
-    nodes: new Map(),
+    nodes: {},   // Record<string, ListNode> — Vue 深度响应式 ✅
     headId: null,
     firstDataId: null,
     hasHeadNode: true,
@@ -38,9 +38,23 @@ export function useLinkedList() {
   const currentCode = ref<'init' | 'insert' | 'remove' | 'find'>('init');
   const currentNote = ref<string>('');
 
+  // 辅助：遍历所有节点
+  function forEachNode(fn: (node: ListNode) => void) {
+    for (const id in state.nodes) {
+      fn(state.nodes[id]);
+    }
+  }
+
   // 清除所有状态高亮
   function resetStatuses() {
-    state.nodes.forEach((n) => (n.status = 'normal'));
+    forEachNode((n) => (n.status = 'normal'));
+  }
+
+  // 清空 nodes（reactive 对象不能直接整体赋值，需逐个 delete）
+  function clearNodes() {
+    for (const id in state.nodes) {
+      delete state.nodes[id];
+    }
   }
 
   // 初始化（带头结点）
@@ -52,8 +66,7 @@ export function useLinkedList() {
       codeLine: 1,
       note: '开始创建单链表（带头结点）',
       action: () => {
-        // 清空
-        state.nodes.clear();
+        clearNodes();
         state.headId = null;
         state.firstDataId = null;
         state.length = 0;
@@ -66,7 +79,7 @@ export function useLinkedList() {
       note: '分配头结点内存',
       action: () => {
         const head = createNode('head', null, true);
-        state.nodes.set(head.id, head);
+        state.nodes[head.id] = head;
         state.headId = head.id;
         currentNote.value = `L = malloc → 头结点 id=${head.id.slice(-5)}`;
       },
@@ -85,8 +98,7 @@ export function useLinkedList() {
       note: '头结点 next 置为 NULL',
       action: () => {
         if (state.headId) {
-          const head = state.nodes.get(state.headId)!;
-          head.nextId = null;
+          state.nodes[state.headId].nextId = null;
         }
         currentNote.value = 'L->next = NULL  空链表';
       },
@@ -112,15 +124,14 @@ export function useLinkedList() {
     // 确保有头结点
     if (state.headId === null) {
       const head = createNode('head', null, true);
-      state.nodes.set(head.id, head);
+      state.nodes[head.id] = head;
       state.headId = head.id;
       state.hasHeadNode = true;
     }
 
-    // 找到前驱节点（p）：从头结点开始走 index 步
-    // 1-based: index=1 → 插到第 1 个位置 → 前驱是 head
+    // 找到前驱节点（p）
     const pId = findPredecessor(index);
-    const p = pId !== null ? state.nodes.get(pId)! : null;
+    const p = pId !== null ? state.nodes[pId] : null;
 
     steps.push({
       codeLine: 2,
@@ -135,18 +146,16 @@ export function useLinkedList() {
     // 逐步走过去（动画）
     let walkId = state.headId!;
     for (let stepIdx = 0; stepIdx < index; stepIdx++) {
-      const cur = state.nodes.get(walkId);
+      const cur = state.nodes[walkId];
       if (!cur || cur.nextId === null) break;
       steps.push({
         codeLine: 4,
         note: `p 向后移动一步`,
         action: () => {
           resetStatuses();
-          // 标记 p 走的路径
           cur.status = 'pointer';
-          if (cur.nextId) {
-            const nextN = state.nodes.get(cur.nextId);
-            if (nextN) nextN.status = 'pointer';
+          if (cur.nextId && state.nodes[cur.nextId]) {
+            state.nodes[cur.nextId].status = 'pointer';
           }
           currentNote.value = `p = p->next  (经过 ${cur.value})`;
         },
@@ -178,18 +187,18 @@ export function useLinkedList() {
       },
     });
 
+    const s = createNode(value, null);
+    const sId = s.id;
+
     steps.push({
       codeLine: 8,
       note: `新节点 data = ${value}`,
       action: () => {
-        const s = createNode(value, null);
-        state.nodes.set(s.id, s);
-        s.status = 'inserting';
+        state.nodes[sId] = s;           // ← 新格子出现！
+        state.nodes[sId].status = 'inserting';  // ← 绿色高亮！
         currentNote.value = `s->data = ${value}`;
       },
     });
-
-    const sId = Array.from(state.nodes.keys()).pop()!; // 刚插入的
 
     // s->next = p->next
     steps.push({
@@ -197,8 +206,7 @@ export function useLinkedList() {
       note: 's 指向 p 的后继',
       action: () => {
         if (p) {
-          const s = state.nodes.get(sId);
-          if (s) s.nextId = p.nextId;
+          state.nodes[sId].nextId = p.nextId;  // ← 箭头先指向原后继！
         }
         currentNote.value = `s->next = p->next  (保持后半段不断裂)`;
       },
@@ -210,10 +218,10 @@ export function useLinkedList() {
       note: 'p 指向新节点 s',
       action: () => {
         if (p) {
-          p.nextId = sId;
+          p.nextId = sId;                  // ← p 的箭头改指向 s！
         }
         resetStatuses();
-        state.nodes.get(sId)!.status = 'active';
+        state.nodes[sId].status = 'active';
         state.length++;
         // 更新 firstDataId
         if (p && p.id === state.headId) {
@@ -233,9 +241,9 @@ export function useLinkedList() {
 
     // 找到前驱 p
     const pId = findPredecessor(index);
-    const p = pId !== null ? state.nodes.get(pId)! : null;
+    const p = pId !== null ? state.nodes[pId] : null;
     const qId = p?.nextId ?? null;
-    const q = qId !== null ? state.nodes.get(qId) : null;
+    const q = qId !== null ? state.nodes[qId] : null;
 
     steps.push({
       codeLine: 2,
@@ -250,7 +258,7 @@ export function useLinkedList() {
     // 逐步走
     let walkId = state.headId!;
     for (let stepIdx = 0; stepIdx < index; stepIdx++) {
-      const cur = state.nodes.get(walkId);
+      const cur = state.nodes[walkId];
       if (!cur || cur.nextId === null) break;
       steps.push({
         codeLine: 4,
@@ -270,7 +278,7 @@ export function useLinkedList() {
       action: () => {
         resetStatuses();
         if (p) p.status = 'pointer';
-        if (q) q.status = 'deleting';
+        if (q) q.status = 'deleting';       // ← 红色标记待删除！
         currentNote.value = `q = p->next  (值: ${q?.value})`;
       },
     });
@@ -281,23 +289,23 @@ export function useLinkedList() {
       note: '绕过 q：p 指向 q 的后继',
       action: () => {
         if (p && q) {
-          p.nextId = q.nextId;
+          p.nextId = q.nextId;               // ← p 的箭头绕过 q！
         }
         currentNote.value = `p->next = q->next  绕过 ${q?.value}`;
       },
     });
 
-    // free(q) — 从 Map 中移除
+    // free(q) — 从 Record 中移除
     steps.push({
       codeLine: 10,
       note: '释放 q 的内存',
       action: () => {
         if (qId) {
-          state.nodes.delete(qId);
+          delete state.nodes[qId];           // ← 节点消失！
           state.length--;
           // 更新 firstDataId
           if (state.headId) {
-            state.firstDataId = state.nodes.get(state.headId)?.nextId ?? null;
+            state.firstDataId = state.nodes[state.headId]?.nextId ?? null;
           }
         }
         resetStatuses();
@@ -314,7 +322,6 @@ export function useLinkedList() {
     currentCode.value = 'find';
 
     let pId: string | null = state.headId;
-    let stepNum = 2;
     let found = false;
 
     steps.push({
@@ -327,10 +334,10 @@ export function useLinkedList() {
     });
 
     // 跳过头结点
-    if (pId) pId = state.nodes.get(pId)?.nextId ?? null;
+    if (pId) pId = state.nodes[pId]?.nextId ?? null;
 
     while (pId) {
-      const cur = state.nodes.get(pId)!;
+      const cur = state.nodes[pId];
       const matches = cur.value == value; // eslint-disable-line eqeqeq
 
       steps.push({
@@ -338,7 +345,7 @@ export function useLinkedList() {
         note: `比较 p->data == ${value} ?  当前值: ${cur.value}`,
         action: () => {
           resetStatuses();
-          cur.status = 'pointer';
+          cur.status = matches ? 'active' : 'pointer';
           currentNote.value = matches
             ? `✅ 命中！p 指向值为 ${cur.value} 的节点`
             : `data: ${cur.value} ≠ ${value}, p = p->next`;
@@ -350,7 +357,6 @@ export function useLinkedList() {
         break;
       }
       pId = cur.nextId;
-      stepNum++;
     }
 
     if (!found) {
@@ -369,7 +375,7 @@ export function useLinkedList() {
 
   // 随机/手动快速建表（无动画）
   function quickBuild(values: (number | string)[], hasHead = true): Step[] {
-    state.nodes.clear();
+    clearNodes();
     state.headId = null;
     state.firstDataId = null;
     state.length = 0;
@@ -383,10 +389,8 @@ export function useLinkedList() {
         value: 'head',
         nextId: null,
         status: 'normal',
-        x: 0,
-        y: 0,
       };
-      state.nodes.set(head.id, head);
+      state.nodes[head.id] = head;
       state.headId = head.id;
       prevId = head.id;
     }
@@ -397,13 +401,10 @@ export function useLinkedList() {
         value: v,
         nextId: null,
         status: 'normal',
-        x: 0,
-        y: 0,
       };
-      state.nodes.set(node.id, node);
-      if (prevId !== null) {
-        const prev = state.nodes.get(prevId);
-        if (prev) prev.nextId = node.id;
+      state.nodes[node.id] = node;
+      if (prevId !== null && state.nodes[prevId]) {
+        state.nodes[prevId].nextId = node.id;
       }
       if (state.firstDataId === null && (hasHead ? prevId === state.headId : prevId === null)) {
         state.firstDataId = node.id;
@@ -418,7 +419,7 @@ export function useLinkedList() {
   }
 
   function clear(): Step[] {
-    state.nodes.clear();
+    clearNodes();
     state.headId = null;
     state.firstDataId = null;
     state.length = 0;
@@ -434,14 +435,12 @@ export function useLinkedList() {
    */
   function findPredecessor(index: number): string | null {
     if (!state.hasHeadNode && state.headId === null) {
-      // 不带头的情况简化处理
       return null;
     }
     if (state.hasHeadNode) {
-      // 带头：从头结点走 index 步
       let cur = state.headId;
       for (let i = 0; i < index && cur; i++) {
-        cur = state.nodes.get(cur)?.nextId ?? null;
+        cur = state.nodes[cur]?.nextId ?? null;
       }
       return cur;
     }
@@ -452,7 +451,6 @@ export function useLinkedList() {
     state,
     currentCode,
     currentNote,
-    // 操作
     init,
     insert,
     remove,

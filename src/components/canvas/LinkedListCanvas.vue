@@ -1,11 +1,16 @@
 <script setup lang="ts">
 /**
- * LinkedListCanvas.vue v3 — 单链表 SVG 画布
+ * LinkedListCanvas.vue v4 — 单链表 SVG 画布
  *
- * 简化设计：
- *   - 一个 computed 遍历链，同时计算坐标（x,y）和返回副本
- *   - 不再修改原始 Map，避免响应式混乱
- *   - 所有渲染都从这一个 computed 来
+ * 本次重大修复（v3→v4）：
+ *   nodes 从 Map 改成 Record<string, ListNode>。
+ *   Vue 3 的 reactive() 会深度代理普通对象的所有属性变化，
+ *   所以 nodes[id].status = 'pointer' / nodes[id].nextId = xxx
+ *   都会自动触发 renderNodes computed 重算 → 动画一步步变化。
+ *
+ *   之前用 Map 时，reactive(new Map()) 不深度代理 Map 内对象，
+ *   所以必须用 _forceReactive hack 显式遍历 values() 才能追踪属性变化。
+ *   现在改成 Record 后，hack 全部删掉。
  */
 import { computed } from 'vue';
 import type { LinkedListState, NodeStatus } from '@/types';
@@ -23,34 +28,21 @@ const GAP = 36;
 const PAD_L = 50;
 
 /**
- * 唯一数据源 —— 从 headId 走 nextId 链，计算坐标，返回渲染用数组。
+ * 唯一数据源 —— 从 headId 走 nextId 链，计算坐标，返回渲染数组。
  *
- * ⚠️ Vue 3 reactive Map 的关键陷阱：
- *    reactive(new Map()) 只追踪 Map 结构变化（set/delete/clear），
- *    不追踪 Map 内对象的属性变化（.status = 'pointer'）。
- *    所以必须用 _forceReactive computed 显式遍历所有节点属性，
- *    让 Vue 把 status/nextId/x/y 都纳入依赖追踪。
+ * 因为 state.nodes 是 reactive 的普通对象（Record），
+ * 所以这里访问 nodes[id].status / .nextId 时 Vue 会自动建立响应式追踪。
+ * 任何节点的 status/nextId 变化 → 此 computed 自动重算 → 模板重渲染。
  */
-
-// 强制 Vue 追踪 Map 内所有节点的属性变化
-const _forceReactive = computed(() => {
-  const parts: string[] = [];
-  for (const n of props.state.nodes.values()) {
-    // 每个属性都访问一次，建立响应式追踪
-    parts.push(`${n.id}|${n.status}|${n.nextId}|${n.x}|${n.y}|${n.value}`);
-  }
-  return parts.join(';');
-});
-
 const renderNodes = computed(() => {
-  _forceReactive.value;  // ← 关键！强制把所有节点属性纳入依赖
+  const nodes = props.state.nodes;  // Record<string, ListNode>
   const out = [];
   let curId = props.state.headId ?? props.state.firstDataId;
   const seen = new Set<string>();
   let idx = 0;
   while (curId && !seen.has(curId)) {
     seen.add(curId);
-    const raw = props.state.nodes.get(curId);
+    const raw = nodes[curId];
     if (!raw) break;
     out.push({
       id: raw.id,
@@ -67,17 +59,16 @@ const renderNodes = computed(() => {
   return out;
 });
 
-// 从 renderNodes 构建 id → node 索引（已经被 _forceReactive 追踪）
+// 从 renderNodes 构建 id → 节点索引
 const nodeById = computed(() => {
-  const map = new Map<string, (typeof renderNodes.value)[number]>();
-  for (const n of renderNodes.value) map.set(n.id, n);
+  const map: Record<string, (typeof renderNodes.value)[number]> = {};
+  for (const n of renderNodes.value) map[n.id] = n;
   return map;
 });
 
-// 从 renderNodes 索引里取下一个节点（保证响应式）
 function getNextNode(nextId: string | null) {
   if (!nextId) return null;
-  return nodeById.value.get(nextId) ?? null;
+  return nodeById.value[nextId] ?? null;
 }
 
 const svgWidth = computed(() => {
@@ -87,13 +78,11 @@ const svgWidth = computed(() => {
 });
 const svgHeight = 170;
 
-// head 指针位置
 const headTip = computed(() => {
   const first = renderNodes.value[0];
   if (!first) return null;
   return {
-    // head 指针落在第一个节点的"指针域中心上方"
-    x: first.x + NODE_W,           // 指针域右边缘
+    x: first.x + NODE_W,
     y: first.y - 2,
   };
 });
@@ -116,7 +105,6 @@ function nodeColors(s: NodeStatus, isHead: boolean) {
   if (s === 'active') return d
     ? { f: '#78350F', o: '#FBBF24', t: '#FDE68A', a: '#FBBF24' }
     : { f: '#FEF3C7', o: '#D97706', t: '#78350F', a: '#D97706' };
-  // normal
   if (isHead) return d
     ? { f: '#1E293B', o: '#64748B', t: '#94A3B8', a: '#475569' }
     : { f: '#F1F5F9', o: '#94A3B8', t: '#475569', a: '#94A3B8' };
@@ -125,7 +113,6 @@ function nodeColors(s: NodeStatus, isHead: boolean) {
     : { f: '#DBEAFE', o: '#3B82F6', t: '#1E40AF', a: '#3B82F6' };
 }
 
-// 连接线属性（根据来源节点 status）
 function lineAttrs(fromStatus: NodeStatus) {
   if (isPointerActive(fromStatus))
     return { color: '#A78BFA', width: 3.5, marker: 'url(#arr-purple)', dash: true, glow: true };
@@ -159,7 +146,7 @@ function lineAttrs(fromStatus: NodeStatus) {
         </filter>
       </defs>
 
-      <!-- head 指针（只画一条从顶部指向第一个节点的箭头） -->
+      <!-- head 指针 -->
       <template v-if="headTip && renderNodes.length > 0">
         <text :x="headTip.x" y="18" text-anchor="middle"
               fill="#EF4444" font-size="13" font-weight="800" font-family="JetBrains Mono, monospace">
@@ -192,6 +179,7 @@ function lineAttrs(fromStatus: NodeStatus) {
             :stroke-width="lineAttrs(node.status).width"
             :marker-end="lineAttrs(node.status).marker"
             :filter="lineAttrs(node.status).glow ? 'url(#glow)' : undefined"
+            class="transition-all duration-300"
           >
             <animate v-if="lineAttrs(node.status).dash"
                      attributeName="stroke-dasharray" values="12 6;0 0" dur="0.5s"
@@ -199,7 +187,6 @@ function lineAttrs(fromStatus: NodeStatus) {
           </line>
         </template>
         <template v-else>
-          <!-- 指向 null：虚线 + NULL + 叉号 -->
           <line
             :x1="node.x + NODE_W"
             :y1="node.y + NODE_H / 2"
@@ -224,9 +211,10 @@ function lineAttrs(fromStatus: NodeStatus) {
       <!-- ====== 节点 ====== -->
       <g v-for="node in renderNodes" :key="node.id"
          :filter="isPointerActive(node.status) ? 'url(#glow)' : undefined"
-         class="transition-all duration-300"
       >
-        <g :transform="`translate(${node.x}, ${node.y})`">
+        <g :transform="`translate(${node.x}, ${node.y})`"
+           class="transition-all duration-300"
+        >
           <!-- 值域 -->
           <rect x="0" y="0" :width="DATA_W" :height="NODE_H" rx="6"
                 :fill="nodeColors(node.status, node.isHead).f"
@@ -258,7 +246,6 @@ function lineAttrs(fromStatus: NodeStatus) {
                   :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
             <polygon points="14,-4 20,0 14,4"
                      :fill="nodeColors(node.status, node.isHead).a" />
-            <!-- 尾部叉号 -->
             <template v-if="!node.nextId">
               <line x1="14" y1="-5" x2="22" y2="3"
                     :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
