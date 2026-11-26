@@ -251,13 +251,13 @@ export function useLinkedList() {
 
   // 删除（1-based index）
   //
-  // 动画流程（v5 版本 — 更真实）：
+  // 动画流程（简洁版 — 不游离）：
   //   1. p 从头出发，一步步走到前驱（紫色 pointer）
   //   2. q 找到（红色 deleting）
   //   3. p 变 disconnecting（红色闪烁）— 视觉上"正在断开箭头"
-  //   4. p.nextId = q.nextId — p 绕过 q
-  //      此时 q 没人引用了，变成游离节点 → 渲染在它原后继的正上方
-  //   5. free(q) — q 消失，后面的节点左移填补
+  //   4. p.nextId = q.nextId — p 直接绕过 q
+  //      q 在 Canvas 中 opacity 渐变为 0（通过 deleting 状态驱动的 CSS）
+  //   5. free(q) — q 真正从数据中移除，后面的节点左移填补
   function remove(index: number): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'remove';
@@ -319,19 +319,16 @@ export function useLinkedList() {
       },
     });
 
-    // Step N+3: p->next = q->next — p 绕过 q
-    // q 还在 nodes 里，但没人引用它了 → 变成游离节点
-    // 根据 Canvas 的游离节点定位逻辑，q 会渲染在它原后继的正上方
+    // Step N+3: p.nextId = q.nextId — p 绕过 q（主链缩短一格）
     steps.push({
       codeLine: 8,
-      note: 'p 绕过 q，指向 q 的后继',
+      note: 'p 直接绕过 q，指向 q 的后继',
       action: () => {
         if (p && q) {
-          p.nextId = q.nextId;              // p 绕过 q！
+          p.nextId = q.nextId;
         }
         resetStatuses();
-        if (q) q.status = 'deleting';        // q 还是 deleting，但已经游离了
-        currentNote.value = `p->next = q->next  ✅ p 已绕过 ${q?.value}，q 暂时游离在上方`;
+        currentNote.value = `p->next = q->next  ✅ p 已绕过 ${q?.value}`;
       },
     });
 
@@ -341,7 +338,7 @@ export function useLinkedList() {
       note: '释放 q 的内存',
       action: () => {
         if (qId) {
-          delete state.nodes[qId];           // q 消失！
+          delete state.nodes[qId];
           state.length--;
           if (state.headId) {
             state.firstDataId = state.nodes[state.headId]?.nextId ?? null;
