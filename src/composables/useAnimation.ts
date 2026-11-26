@@ -64,6 +64,19 @@ export function useAnimation() {
     }
     if (steps.value.length === 0) return;
 
+    // 暂停中 → 直接继续，不要重头再来（否则会把已执行的步骤再执行一次，数据错乱）
+    if (isPaused.value) {
+      resume();
+      return;
+    }
+    // 单步/中途停下但未播完 → 从当前位置继续
+    if (currentIndex.value >= 0 && currentIndex.value < steps.value.length - 1) {
+      clearTimer();
+      isPlaying.value = true;
+      scheduleNext();
+      return;
+    }
+
     clearTimer();
     isPlaying.value = true;
     isPaused.value = false;

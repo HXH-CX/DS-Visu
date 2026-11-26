@@ -30,10 +30,29 @@ const activeTab = ref<'sequence' | 'linked'>(props.initialTab ?? 'sequence');
 
 // ========== 链表类型 ==========
 const linkedListType = ref<'single' | 'circular' | 'double' | 'doubleCircular'>('single');
+
+/** 按 next 链收集当前链表的数据值（不含头结点） */
+function collectLinkedValues(): (number | string)[] {
+  const s = llList.state;
+  const out: (number | string)[] = [];
+  let cur = s.headId ? s.nodes[s.headId]?.nextId ?? null : null;
+  let guard = 0;
+  while (cur && cur !== s.headId && guard++ < 200) {
+    const n = s.nodes[cur];
+    if (!n) break;
+    out.push(n.value);
+    cur = n.nextId;
+  }
+  return out;
+}
+
 function setLinkedType(t: typeof linkedListType.value) {
+  if (t === linkedListType.value) return;
+  // 切换结构时保留现有数据，不重置元素
+  const vals = collectLinkedValues();
   linkedListType.value = t;
   llList.setListType(t);
-  llList.quickBuild([10, 20, 30, 40, 50]);
+  llList.quickBuild(vals.length > 0 ? vals : [10, 20, 30, 40, 50]);
   anim.reset();
   stateSnapshot = null;
 }
