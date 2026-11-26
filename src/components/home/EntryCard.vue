@@ -1,0 +1,185 @@
+<script setup lang="ts">
+/**
+ * EntryCard.vue — 首页入口卡片
+ * 深浅双主题支持
+ */
+import { ArrowRight } from 'lucide-vue-next';
+
+interface Props {
+  title: string;
+  subtitle: string;
+  description: string;
+  accentColor: 'blue' | 'indigo' | 'emerald';
+  icon: 'sequence' | 'linked';
+  isDark?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  isDark: true,
+});
+
+const emit = defineEmits<{
+  enter: [type: string];
+}>();
+
+// 深色配色
+const darkMap: Record<Props['accentColor'], {
+  iconFrom: string; iconTo: string;
+  textGradient: string; glowColor: string; glowHover: string;
+  accentHex: string;
+}> = {
+  blue: {
+    iconFrom: 'from-blue-500', iconTo: 'to-cyan-400',
+    textGradient: 'from-blue-400 to-cyan-300',
+    glowColor: 'rgba(59, 130, 246, 0.5)',
+    glowHover: 'hover:shadow-blue-500/40',
+    accentHex: '#60A5FA',
+  },
+  indigo: {
+    iconFrom: 'from-violet-500', iconTo: 'to-fuchsia-400',
+    textGradient: 'from-violet-400 to-fuchsia-300',
+    glowColor: 'rgba(139, 92, 246, 0.5)',
+    glowHover: 'hover:shadow-violet-500/40',
+    accentHex: '#A78BFA',
+  },
+  emerald: {
+    iconFrom: 'from-emerald-500', iconTo: 'to-teal-400',
+    textGradient: 'from-emerald-400 to-teal-300',
+    glowColor: 'rgba(16, 185, 129, 0.5)',
+    glowHover: 'hover:shadow-emerald-500/40',
+    accentHex: '#34D399',
+  },
+};
+
+// 浅色配色
+const lightMap: Record<Props['accentColor'], {
+  iconFrom: string; iconTo: string;
+  textGradient: string; glowColor: string; glowHover: string;
+  accentHex: string;
+}> = {
+  blue: {
+    iconFrom: 'from-blue-500', iconTo: 'to-blue-600',
+    textGradient: 'from-blue-600 to-cyan-500',
+    glowColor: 'rgba(59, 130, 246, 0.18)',
+    glowHover: 'hover:shadow-blue-400/40',
+    accentHex: '#2563EB',
+  },
+  indigo: {
+    iconFrom: 'from-indigo-500', iconTo: 'to-violet-600',
+    textGradient: 'from-indigo-600 to-violet-500',
+    glowColor: 'rgba(99, 102, 241, 0.18)',
+    glowHover: 'hover:shadow-indigo-400/40',
+    accentHex: '#4F46E5',
+  },
+  emerald: {
+    iconFrom: 'from-emerald-500', iconTo: 'to-teal-600',
+    textGradient: 'from-emerald-600 to-teal-500',
+    glowColor: 'rgba(16, 185, 129, 0.18)',
+    glowHover: 'hover:shadow-emerald-400/40',
+    accentHex: '#059669',
+  },
+};
+
+const c = props.isDark ? darkMap[props.accentColor] : lightMap[props.accentColor];
+</script>
+
+<template>
+  <button
+    class="group relative w-full text-left card-shine card-flow-border overflow-hidden rounded-2xl transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl"
+    :class="[
+      isDark ? 'glass-card' : 'glass-card-light',
+      c.glowHover,
+    ]"
+    @click="emit('enter', props.icon)"
+  >
+    <!-- 背景光晕（hover 点亮） -->
+    <div
+      class="absolute -top-20 -right-20 w-48 h-48 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-3xl"
+      :style="{ backgroundColor: c.glowColor }"
+    />
+
+    <!-- 卡片内容 -->
+    <div class="relative p-8">
+      <!-- 头部 -->
+      <div class="flex items-start justify-between mb-6">
+        <!-- 图标 -->
+        <div class="relative">
+          <div
+            class="w-16 h-16 rounded-2xl bg-gradient-to-br flex items-center justify-center shadow-lg"
+            :class="[c.iconFrom, c.iconTo]"
+          >
+            <!-- 顺序表图标 -->
+            <svg v-if="icon === 'sequence'" width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <rect x="1" y="6" width="8" height="20" rx="2" fill="white" fill-opacity="0.9" />
+              <rect x="11.5" y="6" width="8" height="20" rx="2" fill="white" fill-opacity="0.7" />
+              <rect x="22" y="6" width="9" height="20" rx="2" fill="white" fill-opacity="0.5" />
+              <text x="5" y="19" text-anchor="middle" font-size="9" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">A</text>
+              <text x="15" y="19" text-anchor="middle" font-size="9" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">B</text>
+              <text x="25" y="19" text-anchor="middle" font-size="9" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">C</text>
+            </svg>
+            <!-- 链表图标 -->
+            <svg v-else width="32" height="32" viewBox="0 0 36 32" fill="none">
+              <rect x="1" y="9" width="11" height="14" rx="2" fill="white" fill-opacity="0.9" />
+              <rect x="24" y="9" width="11" height="14" rx="2" fill="white" fill-opacity="0.7" />
+              <path d="M12 16 L24 16" stroke="white" stroke-width="2" marker-end="url(#carr)" />
+              <defs>
+                <marker id="carr" markerWidth="6" markerHeight="5" refX="5" refY="2.5" orient="auto">
+                  <path d="M0,0 L6,2.5 L0,5 Z" fill="white" />
+                </marker>
+              </defs>
+              <text x="6.5" y="18" text-anchor="middle" font-size="8" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">1</text>
+              <text x="29.5" y="18" text-anchor="middle" font-size="8" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">2</text>
+            </svg>
+          </div>
+          <!-- 光晕 -->
+          <div
+            class="absolute inset-0 rounded-2xl blur-xl opacity-40 -z-10"
+            :class="[c.iconFrom, c.iconTo]"
+          />
+        </div>
+
+        <!-- 版本标签 -->
+        <span
+          class="text-xs px-2.5 py-1 rounded-full border"
+          :class="isDark
+            ? 'bg-white/10 text-slate-300 border-white/10'
+            : 'bg-slate-100 text-slate-500 border-slate-200'"
+        >
+          v1.0
+        </span>
+      </div>
+
+      <!-- 标题 -->
+      <h3
+        class="text-2xl font-extrabold mb-1.5 bg-gradient-to-r bg-clip-text text-transparent"
+        :class="c.textGradient"
+      >
+        {{ title }}
+      </h3>
+      <p
+        class="text-xs font-mono mb-4 tracking-wider uppercase"
+        :class="isDark ? 'text-slate-500' : 'text-slate-400'"
+      >
+        {{ subtitle }}
+      </p>
+
+      <!-- 描述 -->
+      <p
+        class="text-sm leading-relaxed mb-6"
+        :class="isDark ? 'text-slate-400' : 'text-slate-600'"
+      >
+        {{ description }}
+      </p>
+
+      <!-- 进入按钮 -->
+      <div class="flex items-center gap-2 text-sm font-semibold relative" :style="{ color: c.accentHex }">
+        <span>开始探索</span>
+        <ArrowRight class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1.5" />
+        <div
+          class="absolute bottom-0 left-0 h-0.5 w-0 group-hover:w-full transition-all duration-500 rounded-full"
+          :style="{ backgroundColor: c.accentHex }"
+        />
+      </div>
+    </div>
+  </button>
+</template>
