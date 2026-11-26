@@ -258,8 +258,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
             ? 'bg-slate-900/50 border-slate-800'
             : 'bg-white border-slate-200 shadow-sm'"
         >
-          <SequenceListCanvas v-if="activeTab === 'sequence'" :state="seqList.state" />
-          <LinkedListCanvas v-else :state="llList.state" />
+          <!-- 用 key 强制切换时彻底重建，避免 SVG 渲染残留 -->
+          <SequenceListCanvas v-if="activeTab === 'sequence'" key="seq" :state="seqList.state" />
+          <LinkedListCanvas v-else key="ll" :state="llList.state" />
         </section>
 
         <!-- PlayControls -->
