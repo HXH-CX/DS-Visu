@@ -194,6 +194,33 @@ function arcAttrs(s: NodeStatus) {
   return { color: '#94A3B8', width: 2, marker: 'url(#arr-prev)', glow: false, dash: '5 4', opacity: 0.65 };
 }
 
+/** prev 弧线路径：目标在主链上从右侧进入，目标是游离节点则从下方指入节点本体 */
+function prevCurveD(node: { x: number; y: number; prevId: string | null }): string {
+  const tgt = node.prevId ? nodeById.value[node.prevId] : null;
+  if (!tgt) return '';
+  const sx = node.x;
+  const sy = node.y + NODE_H / 2 + 4;
+  if (!tgt.onMainChain) {
+    const ex = tgt.x + nodeW.value / 2;
+    const ey = tgt.y + NODE_H + 4;
+    return `M ${sx} ${sy} C ${sx - GAP / 2} ${sy + 28}, ${ex} ${ey + 30}, ${ex} ${ey}`;
+  }
+  const ex = tgt.x + nodeW.value;
+  const ey = tgt.y + NODE_H / 2 + 4;
+  return `M ${sx} ${sy} C ${sx - GAP / 2} ${node.y + NODE_H + 18}, ${tgt.x + nodeW.value / 2} ${node.y + NODE_H + 18}, ${ex} ${ey}`;
+}
+
+/** 前驱 next 指针 → 游离新节点 的预览箭头 */
+function previewArrowD(node: { x: number; y: number; prevId: string | null }): string {
+  const prev = node.prevId ? nodeById.value[node.prevId] : null;
+  if (!prev || !prev.onMainChain) return '';
+  const sx = prev.x + nodeW.value - 16;
+  const sy = prev.y + NODE_H / 2;
+  const ex = node.x + nodeW.value / 2;
+  const ey = node.y + NODE_H + 3;
+  return `M ${sx} ${sy} C ${sx} ${sy - 34}, ${ex} ${ey + 26}, ${ex} ${ey}`;
+}
+
 function lineAttrs(fromStatus: NodeStatus) {
   if (isDisconnecting(fromStatus))
     return { color: '#EF4444', width: 3.5, marker: 'url(#arr-red)', dash: true, glow: true, breaking: true };
@@ -327,12 +354,7 @@ function lineAttrs(fromStatus: NodeStatus) {
         <g v-for="node in mainChainOnly" :key="'p-' + node.id">
           <template v-if="node.prevId && node.prevId !== node.id && getNode(node.prevId)">
             <path
-              :d="`
-                M ${node.x} ${node.y + NODE_H / 2 + 4}
-                C ${node.x - GAP / 2} ${node.y + NODE_H + 18},
-                  ${getNode(node.prevId)!.x + nodeW / 2} ${node.y + NODE_H + 18},
-                  ${getNode(node.prevId)!.x + nodeW} ${getNode(node.prevId)!.y + NODE_H / 2 + 4}
-              `"
+              :d="prevCurveD(node)"
               :stroke="arcAttrs(node.status).color"
               :stroke-width="arcAttrs(node.status).width"
               fill="none"
@@ -353,13 +375,12 @@ function lineAttrs(fromStatus: NodeStatus) {
       <!-- ====== 游离节点的"插入点"指示箭头：从游离方块指向两方块之间的空隙 ====== -->
       <g v-for="node in renderNodes" :key="'stray-arrow-' + node.id">
         <template v-if="!node.onMainChain && isInserting(node.status)">
-          <line
-            :x1="node.x + nodeW / 2"
-            :y1="node.y + NODE_H + 2"
-            :x2="node.x + nodeW / 2"
-            :y2="70 + NODE_H / 2 - 8"
-            stroke="#34D399" stroke-width="1.6" stroke-dasharray="4 4"
-            marker-end="url(#arr-green-sm)" opacity="0.85"
+          <!-- 前驱的 next 箭头指向游离新节点 -->
+          <path
+            v-if="node.prevId"
+            :d="previewArrowD(node)"
+            stroke="#34D399" stroke-width="1.8" fill="none" stroke-dasharray="5 4"
+            marker-end="url(#arr-green-sm)" opacity="0.9"
           />
         </template>
       </g>

@@ -177,7 +177,7 @@ export function useLinkedList(initialType: ListType = 'single') {
     // Step N+2: 创建 s — 先指向 p 的原后继（游离在上方）
     const s = createNode(value, {
       nextId: pOriginalNextId,
-      prevId: isDouble() ? pId : null,  // 双向：s.prev 先连好
+      prevId: pId,  // 记录前驱：插入预览箭头用（单链渲染不使用 prev 弧线）
     });
     const sId = s.id;
 
@@ -212,7 +212,17 @@ export function useLinkedList(initialType: ListType = 'single') {
       });
     }
 
-    // Step N+5: p->next = s（s 进入主链）
+    // Step N+5: 前驱的 next 箭头指向新节点（预览，尚未真正接入）
+    steps.push({
+      codeLine: 10, note: `p->next 指向新节点 s`,
+      action: () => {
+        if (p) p.status = 'inserting';   // 前驱箭头变绿，指向游离的 s
+        state.nodes[sId].status = 'inserting';
+        currentNote.value = `p->next  →  s  （前驱箭头指向新节点）`;
+      },
+    });
+
+    // Step N+6: p->next = s（s 进入主链）
     steps.push({
       codeLine: 10, note: `p 的箭头接上新节点 s`,
       action: () => {
