@@ -68,22 +68,45 @@ const renderNodes = computed(() => {
     curId = n.nextId;
   }
 
-  // 游离节点：不在主链上的，渲染在上方
+  // 游离节点：不在主链上的，渲染在"目标位置正上方"
+  // 目标位置的计算：
+  //   - 如果游离节点的 nextId 指向主链节点 → 放在那个节点的左边正上方
+  //     （因为它要插在那个节点之前）
+  //   - 如果 nextId 是 null（尾插）→ 放在主链末尾之后
+  //   - 如果没有 nextId 信息 → 默认放中间
   const strayList: typeof mainList = [];
   let strayIdx = 0;
   for (const id in nodes) {
     if (!seen.has(id)) {
       const n = nodes[id];
+      let targetX: number;
+
+      if (n.nextId && nodes[n.nextId]) {
+        // nextId 指向某个主链节点 → 放在那个节点左边正上方
+        const nextMainIdx = mainList.findIndex(m => m.id === n.nextId);
+        if (nextMainIdx >= 0) {
+          targetX = mainList[nextMainIdx].x - NODE_W - GAP;
+        } else {
+          // nextId 指向的也在游离（罕见）→ 放主链末尾
+          targetX = mainList.length > 0
+            ? mainList[mainList.length - 1].x + NODE_W + GAP
+            : PAD_L;
+        }
+      } else {
+        // 尾插或无 nextId → 放主链末尾之后
+        targetX = mainList.length > 0
+          ? mainList[mainList.length - 1].x + NODE_W + GAP
+          : PAD_L;
+      }
+
       strayList.push({
         id: n.id,
         value: n.value,
         nextId: n.nextId,
         status: n.status,
         isHead: false,
-        // 游离节点渲染在主链上方，x 坐标 = 主链最后一个节点的 x（如果有的话）
-        // 或者如果游离节点是 inserting 状态，放在主链第一个节点旁边
-        x: mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L,
-        y: 10,   // 主链上方
+        x: targetX,   // ✅ 根据 nextId 精确定位！
+        y: 10,        // 主链上方
         onMainChain: false,
       });
       strayIdx++;
