@@ -35,6 +35,7 @@ function setLinkedType(t: typeof linkedListType.value) {
   llList.setListType(t);
   llList.quickBuild([10, 20, 30, 40, 50]);
   anim.reset();
+  stateSnapshot = null;
 }
 const linkedTypes: { key: typeof linkedListType.value; label: string; hint: string }[] = [
   { key: 'single', label: '单向链表', hint: 'Singly' },
@@ -68,30 +69,55 @@ const currentSubtitle = computed(() => tabs.find((t) => t.key === activeTab.valu
 // ========== 操作事件 ==========
 const isBusy = computed(() => anim.isPlaying.value);
 
+// 动画开始前的状态快照：重置时恢复，避免停在动画中间态
+let stateSnapshot: string | null = null;
+function snapshotState() {
+  stateSnapshot = JSON.stringify(currentState.value);
+}
+function restoreState() {
+  if (!stateSnapshot) return;
+  const obj = JSON.parse(stateSnapshot) as Record<string, unknown>;
+  for (const k of Object.keys(obj)) {
+    (currentState.value as unknown as Record<string, unknown>)[k] = obj[k];
+  }
+}
+function playSteps(steps: Parameters<typeof anim.play>[0]) {
+  snapshotState();
+  anim.play(steps);
+}
+function onReset() {
+  anim.reset();
+  restoreState();
+}
+/** 播放按钮：已播完则先回到动画前状态再重播 */
+function onPlay() {
+  if (anim.isFinished.value) restoreState();
+  anim.play();
+}
+
 function doInsert(index: number, value: number | string) {
   anim.reset();
-  const steps = currentList.value.insert(index, value);
-  anim.play(steps);
+  playSteps(currentList.value.insert(index, value));
 }
 function doRemove(index: number) {
   anim.reset();
-  const steps = currentList.value.remove(index);
-  anim.play(steps);
+  playSteps(currentList.value.remove(index));
 }
 function doUpdate(index: number, value: number | string) {
   anim.reset();
   if (activeTab.value === 'sequence') {
-    anim.play(seqList.update(index, value));
+    playSteps(seqList.update(index, value));
   } else {
-    anim.play(llList.insert(index, value));
+    playSteps(llList.insert(index, value));
   }
 }
 function doFind(value: number | string) {
   anim.reset();
-  anim.play(currentList.value.find(value));
+  playSteps(currentList.value.find(value));
 }
 function doCreateRandom(count: number, capacity: number) {
   anim.reset();
+  stateSnapshot = null;
   if (activeTab.value === 'sequence') seqList.randomFill(count, capacity);
   else {
     const vals: (number | string)[] = [];
@@ -101,6 +127,7 @@ function doCreateRandom(count: number, capacity: number) {
 }
 function doClear() {
   anim.reset();
+  stateSnapshot = null;
   currentList.value.clear();
 }
 function doPlayPreset(sceneId: string) {
@@ -133,7 +160,7 @@ function doPlayPreset(sceneId: string) {
       }
     }
   }
-  anim.play(allSteps);
+  playSteps(allSteps);
 }
 
 // ========== Tab 切换时重建 ==========
@@ -141,6 +168,7 @@ watch(
   activeTab,
   (newTab) => {
     anim.reset();
+    stateSnapshot = null;
     if (newTab === 'sequence') seqList.randomFill(5, 10);
     else llList.quickBuild([10, 20, 30, 40, 50]);
   },
@@ -154,7 +182,7 @@ function handleKeydown(e: KeyboardEvent) {
     e.preventDefault();
     if (anim.isPlaying.value) anim.pause();
     else if (anim.isPaused.value) anim.resume();
-    else if (anim.steps.value.length > 0) anim.play();
+    else if (anim.steps.value.length > 0) onPlay();
   } else if (e.code === 'ArrowRight') {
     e.preventDefault();
     anim.step();
@@ -309,11 +337,11 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
             :total-steps="anim.totalSteps.value"
             :current-step-index="anim.currentIndex.value"
             :speed="anim.speed.value"
-            @play="anim.play()"
+            @play="onPlay"
             @pause="anim.pause()"
             @resume="anim.resume()"
             @step="anim.step()"
-            @reset="anim.reset()"
+            @reset="onReset"
             @set-speed="anim.setSpeed"
           />
         </div>

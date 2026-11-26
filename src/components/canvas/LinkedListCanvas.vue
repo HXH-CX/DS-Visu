@@ -179,6 +179,21 @@ function ptrCellFill(s: NodeStatus) {
   return d ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.035)';
 }
 
+/** prev 弧线的样式：跟随节点状态变色、加重 */
+function arcAttrs(s: NodeStatus) {
+  if (isDisconnecting(s))
+    return { color: '#EF4444', width: 3.2, marker: 'url(#arr-red)', glow: true, dash: '6 4', opacity: 1 };
+  if (isPointerActive(s))
+    return { color: '#A78BFA', width: 3.4, marker: 'url(#arr-purple)', glow: true, dash: '6 4', opacity: 1 };
+  if (isInserting(s))
+    return { color: '#34D399', width: 2.8, marker: 'url(#arr-green)', glow: false, dash: '5 4', opacity: 1 };
+  if (isDeleting(s))
+    return { color: '#F87171', width: 2.8, marker: 'url(#arr-red)', glow: false, dash: '5 4', opacity: 1 };
+  if (s === 'active')
+    return { color: '#FBBF24', width: 2.6, marker: 'url(#arr-prev)', glow: false, dash: '5 4', opacity: 0.9 };
+  return { color: '#94A3B8', width: 2, marker: 'url(#arr-prev)', glow: false, dash: '5 4', opacity: 0.65 };
+}
+
 function lineAttrs(fromStatus: NodeStatus) {
   if (isDisconnecting(fromStatus))
     return { color: '#EF4444', width: 3.5, marker: 'url(#arr-red)', dash: true, glow: true, breaking: true };
@@ -303,7 +318,7 @@ function lineAttrs(fromStatus: NodeStatus) {
         </template>
       </g>
 
-      <!-- ====== prev 连接线（双向链表：虚线向左） ====== -->
+      <!-- ====== prev 连接线（双向链表：虚线向左，跟随节点状态变色） ====== -->
       <g v-if="isDouble">
         <g v-for="node in mainChainOnly" :key="'p-' + node.id">
           <template v-if="node.prevId && node.prevId !== node.id && getNode(node.prevId)">
@@ -314,11 +329,19 @@ function lineAttrs(fromStatus: NodeStatus) {
                   ${getNode(node.prevId)!.x + nodeW / 2} ${node.y + NODE_H + 18},
                   ${getNode(node.prevId)!.x + nodeW} ${getNode(node.prevId)!.y + NODE_H / 2 + 4}
               `"
-              stroke="#94A3B8" stroke-width="1.8" fill="none"
-              marker-end="url(#arr-prev)"
-              stroke-dasharray="5 4"
-              :stroke-opacity="0.7"
-            />
+              :stroke="arcAttrs(node.status).color"
+              :stroke-width="arcAttrs(node.status).width"
+              fill="none"
+              :marker-end="arcAttrs(node.status).marker"
+              :stroke-dasharray="arcAttrs(node.status).dash"
+              :stroke-opacity="arcAttrs(node.status).opacity"
+              :filter="arcAttrs(node.status).glow ? 'url(#glow)' : undefined"
+              class="transition-all duration-300"
+            >
+              <animate v-if="isPointerActive(node.status) || isDisconnecting(node.status)"
+                       attributeName="stroke-dashoffset" values="0;-20" dur="0.6s"
+                       repeatCount="indefinite" />
+            </path>
           </template>
         </g>
       </g>
@@ -333,6 +356,18 @@ function lineAttrs(fromStatus: NodeStatus) {
             :y2="70 + NODE_H / 2 - 6"
             stroke="#34D399" stroke-width="2" stroke-dasharray="5 4"
             marker-end="url(#arr-green)" opacity="0.9"
+          />
+          <!-- 双向链表：游离节点的 s->prev 虚线，指回前驱 -->
+          <path
+            v-if="isDouble && node.prevId && getNode(node.prevId) && getNode(node.prevId)!.onMainChain"
+            :d="`
+              M ${node.x + 10} ${node.y + NODE_H + 2}
+              C ${node.x + 4} ${node.y + NODE_H + 34},
+                ${getNode(node.prevId)!.x + nodeW / 2} ${node.y + NODE_H + 34},
+                ${getNode(node.prevId)!.x + nodeW + 6} ${getNode(node.prevId)!.y + NODE_H / 2 + 10}
+            `"
+            stroke="#34D399" stroke-width="2" fill="none" stroke-dasharray="5 4"
+            marker-end="url(#arr-green)" opacity="0.85"
           />
         </template>
       </g>
