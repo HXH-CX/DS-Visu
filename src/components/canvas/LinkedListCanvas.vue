@@ -33,6 +33,12 @@ const isDouble = computed(() =>
   props.state.listType === 'double' || props.state.listType === 'doubleCircular'
 );
 
+// 双向链表节点：prev | data | next 三格
+const D_PTR_W = 26;
+const D_DATA_W = 60;
+// 当前链表类型的节点宽度（单链 88，双链 26+60+26=112）
+const nodeW = computed(() => (isDouble.value ? D_PTR_W * 2 + D_DATA_W : NODE_W));
+
 /** 主链 + 游离节点（游离只渲染 inserting/deleting 状态） */
 const renderNodes = computed(() => {
   const nodes = props.state.nodes;
@@ -56,7 +62,7 @@ const renderNodes = computed(() => {
       prevId: n.prevId,
       status: n.status,
       isHead: n.id === props.state.headId,
-      x: PAD_L + idx * (NODE_W + GAP),
+      x: PAD_L + idx * (nodeW.value + GAP),
       y: 70,
       onMainChain: true,
     });
@@ -84,9 +90,9 @@ const renderNodes = computed(() => {
       const nextNode = n.nextId ? mainList.find(m => m.id === n.nextId) : undefined;
       if (nextNode && !(isCircular.value && n.nextId === props.state.headId)) {
         // 空隙中点 = next.x - GAP/2，再减去自身一半宽度
-        targetX = nextNode.x - (NODE_W + GAP) / 2;
+        targetX = nextNode.x - (nodeW.value + GAP) / 2;
       } else {
-        targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + NODE_W + GAP : PAD_L;
+        targetX = mainList.length > 0 ? mainList[mainList.length - 1].x + nodeW.value + GAP : PAD_L;
       }
       strayList.push({
         id: n.id, value: n.value, nextId: n.nextId, prevId: n.prevId,
@@ -113,7 +119,7 @@ const mainChainOnly = computed(() => renderNodes.value.filter(n => n.onMainChain
 const svgWidth = computed(() => {
   const c = mainChainOnly.value.length;
   if (c === 0) return 520;
-  return PAD_L + c * NODE_W + (c - 1) * GAP + 140;
+  return PAD_L + c * nodeW.value + (c - 1) * GAP + 140;
 });
 const svgHeight = 200;  // 多一点空间画循环弧形箭头
 
@@ -121,7 +127,7 @@ const headTip = computed(() => {
   const first = mainChainOnly.value[0];
   if (!first) return null;
   // 指向头结点顶部中心（避免落在右边缘、与上方游离节点/文字重叠）
-  return { x: first.x + NODE_W / 2, y: first.y - 2 };
+  return { x: first.x + nodeW.value / 2, y: first.y - 2 };
 });
 
 // 循环链表：尾部 → head 的弧形箭头
@@ -165,6 +171,12 @@ function nodeColors(s: NodeStatus, isHead: boolean) {
   return d
     ? { f: '#1E3A5F', o: '#60A5FA', t: '#DBEAFE', a: '#3B82F6' }
     : { f: '#DBEAFE', o: '#3B82F6', t: '#1E40AF', a: '#3B82F6' };
+}
+
+function ptrCellFill(s: NodeStatus) {
+  const d = theme.value === 'dark';
+  if (isPointerActive(s) || isDisconnecting(s)) return d ? 'rgba(139,92,246,0.3)' : 'rgba(139,92,246,0.12)';
+  return d ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.035)';
 }
 
 function lineAttrs(fromStatus: NodeStatus) {
@@ -227,17 +239,17 @@ function lineAttrs(fromStatus: NodeStatus) {
       <template v-if="cycleArrow">
         <path
           :d="`
-            M ${cycleArrow.last.x + NODE_W} ${cycleArrow.last.y + NODE_H}
-            C ${cycleArrow.last.x + NODE_W} ${cycleArrow.last.y + NODE_H + 50},
-              ${cycleArrow.head.x + NODE_W / 2} ${cycleArrow.head.y + NODE_H + 50},
-              ${cycleArrow.head.x + NODE_W / 2} ${cycleArrow.head.y + NODE_H + 4}
+            M ${cycleArrow.last.x + nodeW} ${cycleArrow.last.y + NODE_H}
+            C ${cycleArrow.last.x + nodeW} ${cycleArrow.last.y + NODE_H + 50},
+              ${cycleArrow.head.x + nodeW / 2} ${cycleArrow.head.y + NODE_H + 50},
+              ${cycleArrow.head.x + nodeW / 2} ${cycleArrow.head.y + NODE_H + 4}
           `"
           stroke="#F59E0B" stroke-width="2.2" fill="none"
           marker-end="url(#arr-cycle)"
           stroke-dasharray="8 4"
           class="transition-all duration-300"
         />
-        <text :x="(cycleArrow.last.x + NODE_W + cycleArrow.head.x + NODE_W) / 2"
+        <text :x="(cycleArrow.last.x + nodeW + cycleArrow.head.x + nodeW) / 2"
               :y="cycleArrow.last.y + NODE_H + 42" text-anchor="middle"
               fill="#F59E0B" font-size="10" font-weight="700">
           循环
@@ -256,7 +268,7 @@ function lineAttrs(fromStatus: NodeStatus) {
       <g v-for="node in mainChainOnly" :key="'l-' + node.id">
         <template v-if="node.nextId && getNode(node.nextId)">
           <line
-            :x1="node.x + NODE_W"
+            :x1="node.x + nodeW"
             :y1="node.y + NODE_H / 2"
             :x2="getNode(node.nextId)!.x - 4"
             :y2="getNode(node.nextId)!.y + NODE_H / 2"
@@ -277,13 +289,13 @@ function lineAttrs(fromStatus: NodeStatus) {
         <template v-else-if="!isCircular">
           <!-- 非循环尾部 → NULL -->
           <line
-            :x1="node.x + NODE_W"
+            :x1="node.x + nodeW"
             :y1="node.y + NODE_H / 2"
-            :x2="node.x + NODE_W + 30"
+            :x2="node.x + nodeW + 30"
             :y2="node.y + NODE_H / 2"
             :stroke="isDisconnecting(node.status) ? '#EF4444' : (theme === 'dark' ? '#475569' : '#94A3B8')"
             stroke-width="2" stroke-dasharray="4 3" />
-          <text :x="node.x + NODE_W + 34" :y="node.y + NODE_H / 2 + 4"
+          <text :x="node.x + nodeW + 34" :y="node.y + NODE_H / 2 + 4"
                 :fill="theme === 'dark' ? '#64748B' : '#94A3B8'"
                 font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">
             NULL
@@ -299,8 +311,8 @@ function lineAttrs(fromStatus: NodeStatus) {
               :d="`
                 M ${node.x} ${node.y + NODE_H / 2 + 4}
                 C ${node.x - GAP / 2} ${node.y + NODE_H + 18},
-                  ${getNode(node.prevId)!.x + NODE_W / 2} ${node.y + NODE_H + 18},
-                  ${getNode(node.prevId)!.x + NODE_W} ${getNode(node.prevId)!.y + NODE_H / 2 + 4}
+                  ${getNode(node.prevId)!.x + nodeW / 2} ${node.y + NODE_H + 18},
+                  ${getNode(node.prevId)!.x + nodeW} ${getNode(node.prevId)!.y + NODE_H / 2 + 4}
               `"
               stroke="#94A3B8" stroke-width="1.8" fill="none"
               marker-end="url(#arr-prev)"
@@ -315,9 +327,9 @@ function lineAttrs(fromStatus: NodeStatus) {
       <g v-for="node in renderNodes" :key="'stray-arrow-' + node.id">
         <template v-if="!node.onMainChain && isInserting(node.status)">
           <line
-            :x1="node.x + NODE_W / 2"
+            :x1="node.x + nodeW / 2"
             :y1="node.y + NODE_H + 3"
-            :x2="node.x + NODE_W / 2"
+            :x2="node.x + nodeW / 2"
             :y2="70 + NODE_H / 2 - 6"
             stroke="#34D399" stroke-width="2" stroke-dasharray="5 4"
             marker-end="url(#arr-green)" opacity="0.9"
@@ -332,46 +344,78 @@ function lineAttrs(fromStatus: NodeStatus) {
         <g :transform="`translate(${node.x}, ${node.y})`"
            class="transition-all duration-300"
         >
-          <!-- 值域 -->
-          <rect x="0" y="0" :width="DATA_W" :height="NODE_H" rx="6"
-                :fill="nodeColors(node.status, node.isHead).f"
-                :stroke="nodeColors(node.status, node.isHead).o"
-                :stroke-width="(isPointerActive(node.status) || isDisconnecting(node.status)) ? 3 : 2"
-                class="transition-all duration-300" />
-          <!-- 分隔线 -->
-          <line :x1="DATA_W" y1="0" :x2="DATA_W" :y2="NODE_H"
-                :stroke="nodeColors(node.status, node.isHead).o" stroke-width="1" stroke-opacity="0.6" />
-          <!-- 指针域 -->
-          <rect :x="DATA_W" y="0" :width="PTR_W" :height="NODE_H" rx="0"
-                :fill="(isPointerActive(node.status) || isDisconnecting(node.status))
-                  ? (theme === 'dark' ? 'rgba(139,92,246,0.3)' : 'rgba(139,92,246,0.12)')
-                  : (theme === 'dark' ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.035)')"
-                :stroke="nodeColors(node.status, node.isHead).o"
-                :stroke-width="(isPointerActive(node.status) || isDisconnecting(node.status)) ? 3 : 2" />
-
-          <!-- 值文字 -->
-          <text :x="DATA_W / 2" :y="NODE_H / 2 + 5" text-anchor="middle"
-                :fill="nodeColors(node.status, node.isHead).t"
-                font-size="14" font-weight="700" font-family="JetBrains Mono, monospace"
-                class="transition-all duration-300 select-none">
-            {{ node.value }}
-          </text>
-
-          <!-- 指针域内的箭头图案（单向 → / 双向 ↔） -->
-          <g :transform="`translate(${DATA_W + 2}, ${NODE_H / 2})`">
-            <!-- 双向：画双向箭头 -->
-            <template v-if="isDouble">
-              <line x1="0" y1="0" x2="12" y2="0"
+          <!-- ===== 双向链表节点：prev | data | next 三格 ===== -->
+          <template v-if="isDouble">
+            <!-- 外框：两个指针域作底 -->
+            <rect x="0" y="0" :width="nodeW" :height="NODE_H" rx="6"
+                  :fill="ptrCellFill(node.status)"
+                  :stroke="nodeColors(node.status, node.isHead).o"
+                  :stroke-width="(isPointerActive(node.status) || isDisconnecting(node.status)) ? 3 : 2"
+                  class="transition-all duration-300" />
+            <!-- 数据域 -->
+            <rect :x="D_PTR_W" y="0" :width="D_DATA_W" :height="NODE_H"
+                  :fill="nodeColors(node.status, node.isHead).f"
+                  class="transition-all duration-300" />
+            <!-- 分隔线 -->
+            <line :x1="D_PTR_W" y1="0" :x2="D_PTR_W" :y2="NODE_H"
+                  :stroke="nodeColors(node.status, node.isHead).o" stroke-width="1" stroke-opacity="0.6" />
+            <line :x1="D_PTR_W + D_DATA_W" y1="0" :x2="D_PTR_W + D_DATA_W" :y2="NODE_H"
+                  :stroke="nodeColors(node.status, node.isHead).o" stroke-width="1" stroke-opacity="0.6" />
+            <!-- 数据 -->
+            <text :x="D_PTR_W + D_DATA_W / 2" :y="NODE_H / 2 + 5" text-anchor="middle"
+                  :fill="nodeColors(node.status, node.isHead).t"
+                  font-size="14" font-weight="700" font-family="JetBrains Mono, monospace"
+                  class="transition-all duration-300 select-none">
+              {{ node.value }}
+            </text>
+            <!-- prev 指针域：← -->
+            <g :transform="`translate(3, ${NODE_H / 2})`">
+              <line x1="16" y1="0" x2="5" y2="0"
                     :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
-              <!-- 右箭头 -->
-              <polygon points="12,-4 18,0 12,4"
-                       :fill="nodeColors(node.status, node.isHead).a" />
-              <!-- 左箭头（小一点） -->
-              <polygon points="4,-3 -2,0 4,3"
-                       :fill="nodeColors(node.status, node.isHead).a" />
-            </template>
-            <!-- 单向 -->
-            <template v-else>
+              <polygon points="5,-4 -1,0 5,4" :fill="nodeColors(node.status, node.isHead).a" />
+            </g>
+            <!-- next 指针域：→ -->
+            <g :transform="`translate(${nodeW - D_PTR_W + 3}, ${NODE_H / 2})`">
+              <line x1="0" y1="0" x2="11" y2="0"
+                    :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
+              <polygon points="11,-4 17,0 11,4" :fill="nodeColors(node.status, node.isHead).a" />
+              <!-- next 为空：× -->
+              <template v-if="!node.nextId">
+                <line x1="11" y1="-5" x2="19" y2="3"
+                      :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
+                <line x1="11" y1="3" x2="19" y2="-5"
+                      :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
+              </template>
+            </g>
+          </template>
+
+          <!-- ===== 单向链表节点：data | next 两格 ===== -->
+          <template v-else>
+            <!-- 值域 -->
+            <rect x="0" y="0" :width="DATA_W" :height="NODE_H" rx="6"
+                  :fill="nodeColors(node.status, node.isHead).f"
+                  :stroke="nodeColors(node.status, node.isHead).o"
+                  :stroke-width="(isPointerActive(node.status) || isDisconnecting(node.status)) ? 3 : 2"
+                  class="transition-all duration-300" />
+            <!-- 分隔线 -->
+            <line :x1="DATA_W" y1="0" :x2="DATA_W" :y2="NODE_H"
+                  :stroke="nodeColors(node.status, node.isHead).o" stroke-width="1" stroke-opacity="0.6" />
+            <!-- 指针域 -->
+            <rect :x="DATA_W" y="0" :width="PTR_W" :height="NODE_H" rx="0"
+                  :fill="ptrCellFill(node.status)"
+                  :stroke="nodeColors(node.status, node.isHead).o"
+                  :stroke-width="(isPointerActive(node.status) || isDisconnecting(node.status)) ? 3 : 2" />
+
+            <!-- 值文字 -->
+            <text :x="DATA_W / 2" :y="NODE_H / 2 + 5" text-anchor="middle"
+                  :fill="nodeColors(node.status, node.isHead).t"
+                  font-size="14" font-weight="700" font-family="JetBrains Mono, monospace"
+                  class="transition-all duration-300 select-none">
+              {{ node.value }}
+            </text>
+
+            <!-- 指针域内的箭头图案 → -->
+            <g :transform="`translate(${DATA_W + 2}, ${NODE_H / 2})`">
               <line x1="0" y1="0" x2="14" y2="0"
                     :stroke="nodeColors(node.status, node.isHead).a" stroke-width="2" />
               <polygon points="14,-4 20,0 14,4"
@@ -383,12 +427,12 @@ function lineAttrs(fromStatus: NodeStatus) {
                 <line x1="14" y1="3" x2="22" y2="-5"
                       :stroke="nodeColors(node.status, node.isHead).a" stroke-width="1.5" />
               </template>
-            </template>
-          </g>
+            </g>
+          </template>
 
           <!-- pointer 光晕 -->
           <circle v-if="isPointerActive(node.status)"
-                  :cx="NODE_W / 2" :cy="NODE_H / 2" r="32" fill="none"
+                  :cx="nodeW / 2" :cy="NODE_H / 2" r="32" fill="none"
                   stroke="#A78BFA" stroke-width="2" opacity="0.5">
             <animate attributeName="r" from="22" to="36" dur="0.8s" repeatCount="indefinite" />
             <animate attributeName="opacity" from="0.6" to="0" dur="0.8s" repeatCount="indefinite" />
@@ -396,7 +440,7 @@ function lineAttrs(fromStatus: NodeStatus) {
 
           <!-- disconnecting 断开光波 -->
           <circle v-if="isDisconnecting(node.status)"
-                  :cx="NODE_W / 2" :cy="NODE_H / 2" r="32" fill="none"
+                  :cx="nodeW / 2" :cy="NODE_H / 2" r="32" fill="none"
                   stroke="#EF4444" stroke-width="2" opacity="0.5">
             <animate attributeName="r" from="22" to="38" dur="0.4s" repeatCount="indefinite" />
             <animate attributeName="opacity" from="0.8" to="0" dur="0.4s" repeatCount="indefinite" />
@@ -404,7 +448,7 @@ function lineAttrs(fromStatus: NodeStatus) {
 
           <!-- 游离节点标记 -->
           <text v-if="!node.onMainChain"
-                :x="NODE_W / 2" :y="-5" text-anchor="middle"
+                :x="nodeW / 2" :y="-5" text-anchor="middle"
                 fill="#64748B" font-size="9" font-weight="600">
             游离
           </text>
