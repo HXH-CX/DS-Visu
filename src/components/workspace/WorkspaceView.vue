@@ -108,11 +108,18 @@ function onReset() {
   anim.reset();
   restoreState();
 }
-/** 播放按钮：已播完则先回到动画前状态再重播 */
+/** 播放按钮：播完就不响应，避免把已完成的操作回滚重放 */
 function onPlay() {
-  if (anim.isFinished.value) restoreState();
+  if (anim.isFinished.value) return;
   anim.play();
 }
+
+// 动画播完 = 本次操作已生效，丢弃快照
+// 之后点重置只清空动画，不会把已删除/已插入的元素还原
+watch(
+  () => anim.isFinished.value,
+  (v) => { if (v) stateSnapshot = null; }
+);
 
 function doInsert(index: number, value: number | string) {
   anim.reset();

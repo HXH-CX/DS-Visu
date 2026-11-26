@@ -52,7 +52,7 @@ const progress = computed(() => {
         <button
           v-if="!isPlaying && !isPaused"
           class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105 transition-all disabled:opacity-40"
-          :disabled="totalSteps === 0"
+          :disabled="totalSteps === 0 || isFinished"
           @click="emit('play')"
           title="播放 (Space)"
         >
