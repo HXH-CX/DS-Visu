@@ -119,7 +119,10 @@ const mainChainOnly = computed(() => renderNodes.value.filter(n => n.onMainChain
 const svgWidth = computed(() => {
   const c = mainChainOnly.value.length;
   if (c === 0) return 520;
-  return PAD_L + c * nodeW.value + (c - 1) * GAP + 140;
+  const base = PAD_L + c * nodeW.value + (c - 1) * GAP + 140;
+  // 游离节点及其绕行弧线会超出主链宽度，按最右元素补齐，避免右侧被裁掉
+  const rightmost = renderNodes.value.reduce((m, n) => Math.max(m, n.x + nodeW.value), 0);
+  return Math.max(base, rightmost + 120);
 });
 const svgHeight = 200;  // 多一点空间画循环弧形箭头
 
