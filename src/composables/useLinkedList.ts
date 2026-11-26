@@ -215,7 +215,10 @@ export function useLinkedList(initialType: ListType = 'single') {
     steps.push({
       codeLine: 10, note: `p 的箭头接上新节点 s`,
       action: () => {
-        if (p) p.nextId = sId;
+        if (p) {
+          p.nextId = sId;
+          p.status = 'inserting';   // 前驱箭头变绿，凸显"前驱指向新节点"
+        }
 
         // 双向循环：如果 s 插在尾部且 s.next 指向 head，更新 head.prev
         if (isDouble() && isCircular() && s.nextId === state.headId) {
@@ -223,11 +226,19 @@ export function useLinkedList(initialType: ListType = 'single') {
         }
         // 单向循环：如果 s 插在尾部，更新尾部→head 的箭头（已在 p.nextId=sId 时维护好结构）
 
-        resetStatuses();
-        state.nodes[sId].status = 'active';
+        state.nodes[sId].status = 'inserting';
         state.length++;
         if (p && p.id === state.headId) state.firstDataId = sId;
-        currentNote.value = `p->next = s  ✅ 插入完成`;
+        currentNote.value = `p->next = s  ✅ 前驱箭头已指向新节点`;
+      },
+    });
+
+    // 收尾：清除高亮
+    steps.push({
+      codeLine: 10, note: '插入完成',
+      action: () => {
+        resetStatuses();
+        currentNote.value = `✅ 插入完成`;
       },
     });
 
@@ -286,18 +297,18 @@ export function useLinkedList(initialType: ListType = 'single') {
       },
     });
 
-    // Step N+2: p 变 disconnecting
+    // Step N+2: p 和 q 同时 disconnecting —— 入边(p→q) 和出边(q→next) 一起闪红
     steps.push({
-      codeLine: 7, note: 'p 断开指向 q 的箭头（视觉上）',
+      codeLine: 7, note: '断开 q 的入边和出边（红色闪烁）',
       action: () => {
         resetStatuses();
         if (p) p.status = 'disconnecting';
-        if (q) q.status = 'deleting';
-        currentNote.value = `p 正在断开指向 q 的箭头（视觉上）...`;
+        if (q) q.status = 'disconnecting';
+        currentNote.value = `p->next 与 q->next 两条箭头同时断开（红色闪烁）...`;
       },
     });
 
-    // Step N+3: p.nextId = q.nextId — p 绕过 q
+    // Step N+3: p.nextId = q.nextId — p 绕过 q，新连线高亮
     steps.push({
       codeLine: 8, note: 'p 绕过 q，指向 q 的后继',
       action: () => {
@@ -310,6 +321,7 @@ export function useLinkedList(initialType: ListType = 'single') {
           }
         }
         resetStatuses();
+        if (p) p.status = 'inserting';   // 新连线高亮，看清"前驱改指向"
         currentNote.value = `p->next = q->next  ✅ p 已绕过 ${q?.value}`;
       },
     });

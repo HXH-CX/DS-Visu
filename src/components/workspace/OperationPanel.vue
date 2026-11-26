@@ -43,8 +43,8 @@ const capacity = computed(() =>
 );
 const isLinked = computed(() => props.listType === 'linked');
 
-// 插入参数
-const insertIndex = ref(0);
+// 插入参数（1 基：第几个位置）
+const insertIndex = ref(1);
 const insertValue = ref<string>('42');
 
 // 删除参数（1 基：第几个元素）
@@ -68,8 +68,9 @@ function clamp(val: number, min: number, max: number) {
 }
 
 function onInsert() {
-  const idx = clamp(insertIndex.value, 0, props.state.length);
-  emit('insert', idx, insertValue.value);
+  // 界面按 1 基序位输入（插入到第 i 个位置），内部换成 0 基下标
+  const pos = clamp(insertIndex.value, 1, props.state.length + 1);
+  emit('insert', pos - 1, insertValue.value);
 }
 
 function onRemove() {
@@ -256,13 +257,13 @@ const tabs = computed(() =>
             class="block text-xs mb-1 font-medium"
             :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'"
           >
-            插入位置 (0 = 头插, {{ state.length }} = 尾插)
+            插入到第几个位置 (1 ~ {{ state.length + 1 }}，{{ state.length + 1 }} = 尾部)
           </label>
           <input
             v-model.number="insertIndex"
             type="number"
-            :min="0"
-            :max="state.length"
+            :min="1"
+            :max="state.length + 1"
             class="w-full px-3 py-2 rounded-md border text-sm font-mono"
             :class="theme === 'dark'
               ? 'bg-slate-800 border-slate-600 text-slate-200 focus:border-blue-500'
