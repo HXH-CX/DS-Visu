@@ -117,6 +117,16 @@ export function useLinkedList() {
 
   // 插入（1-based index, 0 = 头插即插到第一个数据节点之前）
   // 带头结点版本：index 0 插到 head 之后；index = length 是尾插
+  //
+  // 动画流程（v5 版本 — 更真实）：
+  //   1. p 从头出发，一步步走到前驱（紫色 pointer）
+  //   2. p 变 disconnecting（红色闪烁）— 视觉上"正在断开箭头"
+  //      此时链结构还没变！p.nextId 还是原后继
+  //   3. 创建新节点 s — s.nextId = p 的原后继，但 s 还没被任何节点引用
+  //      → s 作为"游离节点"渲染在主链上方（y=10），标着"游离"
+  //   4. s 确认指向正确（提示）
+  //   5. p.nextId = s — s 进入主链！CSS transition 驱动
+  //      s 从 y=10 滑到 y=70，所有节点重排
   function insert(index: number, value: number | string): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'insert';
@@ -129,10 +139,11 @@ export function useLinkedList() {
       state.hasHeadNode = true;
     }
 
-    // 找到前驱节点（p）
     const pId = findPredecessor(index);
     const p = pId !== null ? state.nodes[pId] : null;
+    const pOriginalNextId = p?.nextId ?? null;  // 记住 p 的原后继
 
+    // Step 1: p 从头出发
     steps.push({
       codeLine: 2,
       note: `从头结点开始，找第 ${index + 1} 个位置的前驱`,
@@ -143,7 +154,7 @@ export function useLinkedList() {
       },
     });
 
-    // 逐步走过去（动画）
+    // Step 2..N: p 一步步走
     let walkId = state.headId!;
     for (let stepIdx = 0; stepIdx < index; stepIdx++) {
       const cur = state.nodes[walkId];
@@ -163,67 +174,71 @@ export function useLinkedList() {
       if (cur.nextId) walkId = cur.nextId;
     }
 
+    // Step N+1: 找到前驱，p 保持 pointer 高亮
     steps.push({
       codeLine: 6,
-      note: `找到前驱 p，检查位置合法`,
+      note: `找到前驱 p`,
       action: () => {
         if (p) {
           resetStatuses();
           p.status = 'pointer';
-          currentNote.value = `✅ p 已定位，位置合法`;
-        } else {
-          currentNote.value = `❌ 位置越界`;
+          currentNote.value = `✅ p 已定位，准备断开 p->next`;
         }
       },
     });
 
-    // 创建新节点 s
+    // Step N+2: p 变 disconnecting — 视觉上断开箭头（红色闪烁）
+    // 注意：链结构没变！p.nextId 还是原后继
     steps.push({
       codeLine: 7,
-      note: '创建新节点',
+      note: `断开 p 的指针（视觉上）`,
       action: () => {
         resetStatuses();
-        currentNote.value = `malloc → 创建新节点 s`;
+        if (p) {
+          p.status = 'disconnecting';  // 红色闪烁 + 断开光波
+        }
+        currentNote.value = `p 正在断开原箭头（视觉上）...`;
       },
     });
 
-    const s = createNode(value, null);
+    // Step N+3: 分配新节点 s — 先指向 p 的原后继
+    // s 还没被 p 引用，所以是游离状态
+    const s = createNode(value, pOriginalNextId);
     const sId = s.id;
 
     steps.push({
       codeLine: 8,
-      note: `新节点 data = ${value}`,
+      note: `分配新节点 s，data = ${value}`,
       action: () => {
-        state.nodes[sId] = s;           // ← 新格子出现！
-        state.nodes[sId].status = 'inserting';  // ← 绿色高亮！
-        currentNote.value = `s->data = ${value}`;
+        resetStatuses();
+        if (p) p.status = 'disconnecting';  // 保持 p 为断开状态
+        state.nodes[sId] = s;                // s 创建！游离在主链上方
+        state.nodes[sId].status = 'inserting';  // 绿色高亮
+        currentNote.value = `malloc → s 节点创建（游离在主链上方）`;
       },
     });
 
-    // s->next = p->next
+    // Step N+4: s->next = p->next — 提示箭头已接好（实际已在 create 时设好）
     steps.push({
       codeLine: 9,
-      note: 's 指向 p 的后继',
+      note: `s 先指向 p 的原后继`,
       action: () => {
-        if (p) {
-          state.nodes[sId].nextId = p.nextId;  // ← 箭头先指向原后继！
-        }
-        currentNote.value = `s->next = p->next  (保持后半段不断裂)`;
+        currentNote.value = `s->next = p->next  ✅ s 已指向${pOriginalNextId ? state.nodes[pOriginalNextId]?.value : 'NULL'}`;
       },
     });
 
-    // p->next = s
+    // Step N+5: p->next = s — s 进入主链！
+    // CSS transition 驱动 y 从 10 → 70，实现滑入主链效果
     steps.push({
       codeLine: 10,
-      note: 'p 指向新节点 s',
+      note: `p 的箭头接上新节点 s`,
       action: () => {
         if (p) {
-          p.nextId = sId;                  // ← p 的箭头改指向 s！
+          p.nextId = sId;                       // ← s 进入主链！
         }
         resetStatuses();
         state.nodes[sId].status = 'active';
         state.length++;
-        // 更新 firstDataId
         if (p && p.id === state.headId) {
           state.firstDataId = sId;
         }

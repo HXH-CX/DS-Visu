@@ -7,7 +7,13 @@
  *    所以 Record 能正确追踪 nodes[id].status / .nextId 的变化。
  */
 
-export type NodeStatus = 'normal' | 'active' | 'deleting' | 'inserting' | 'pointer';
+export type NodeStatus =
+  | 'normal'
+  | 'active'
+  | 'deleting'
+  | 'inserting'
+  | 'pointer'
+  | 'disconnecting';  // 视觉上"正在断开箭头"（链结构未变，仅视觉标记）
 
 export interface ListNode {
   id: string;             // 唯一标识
