@@ -220,6 +220,10 @@ function lineAttrs(fromStatus: NodeStatus) {
         <marker id="arr-green" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
           <path d="M0,0 L12,4.5 L0,9 Z" fill="#34D399" />
         </marker>
+        <!-- 插入点小箭头 -->
+        <marker id="arr-green-sm" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6 Z" fill="#34D399" />
+        </marker>
         <marker id="arr-red" markerWidth="12" markerHeight="9" refX="11" refY="4.5" orient="auto">
           <path d="M0,0 L12,4.5 L0,9 Z" fill="#F87171" />
         </marker>
@@ -351,23 +355,11 @@ function lineAttrs(fromStatus: NodeStatus) {
         <template v-if="!node.onMainChain && isInserting(node.status)">
           <line
             :x1="node.x + nodeW / 2"
-            :y1="node.y + NODE_H + 3"
+            :y1="node.y + NODE_H + 2"
             :x2="node.x + nodeW / 2"
-            :y2="70 + NODE_H / 2 - 6"
-            stroke="#34D399" stroke-width="2" stroke-dasharray="5 4"
-            marker-end="url(#arr-green)" opacity="0.9"
-          />
-          <!-- 双向链表：游离节点的 s->prev 虚线，指回前驱 -->
-          <path
-            v-if="isDouble && node.prevId && getNode(node.prevId) && getNode(node.prevId)!.onMainChain"
-            :d="`
-              M ${node.x + 10} ${node.y + NODE_H + 2}
-              C ${node.x + 4} ${node.y + NODE_H + 34},
-                ${getNode(node.prevId)!.x + nodeW / 2} ${node.y + NODE_H + 34},
-                ${getNode(node.prevId)!.x + nodeW + 6} ${getNode(node.prevId)!.y + NODE_H / 2 + 10}
-            `"
-            stroke="#34D399" stroke-width="2" fill="none" stroke-dasharray="5 4"
-            marker-end="url(#arr-green)" opacity="0.85"
+            :y2="70 + NODE_H / 2 - 8"
+            stroke="#34D399" stroke-width="1.6" stroke-dasharray="4 4"
+            marker-end="url(#arr-green-sm)" opacity="0.85"
           />
         </template>
       </g>

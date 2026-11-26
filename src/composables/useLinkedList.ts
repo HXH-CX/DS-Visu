@@ -203,10 +203,11 @@ export function useLinkedList(initialType: ListType = 'single') {
     // Step N+4: 双向链表更新 originalNext.prev（它原来的前驱是 p，现在变成 s）
     if (isDouble() && originalNext && pOriginalNextId !== state.headId) {
       steps.push({
-        codeLine: 9, note: `更新 s->next 指向节点的 prev`,
+        codeLine: 9, note: `s->next->prev = s`,
         action: () => {
           originalNext.prevId = sId;
-          currentNote.value = `p->next 所指节点的 prev 改为 s`;
+          originalNext.status = 'inserting';  // 它的 prev 弧线高亮，指向新节点 s
+          currentNote.value = `s->next->prev = s  ✅ 后继节点的 prev 已指向新节点`;
         },
       });
     }
