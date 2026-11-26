@@ -69,7 +69,23 @@ export function useLinkedList(initialType: ListType = 'single') {
     return cur;
   }
 
-  // ========== init ==========
+  // ========== 辅助 ==========
+  /** 同步确保头结点存在 —— 不要等 steps 执行，必须立即有 */
+  function ensureHead() {
+    if (state.headId !== null) return;
+    const head = createNode('head', {
+      nextId: isCircular() ? 'PLACEHOLDER' : null,
+      prevId: isDouble() ? 'PLACEHOLDER' : null,
+      isHead: true,
+    });
+    // 修正：循环/双向循环 → 指向自己
+    if (isCircular()) head.nextId = head.id;
+    if (isDouble() && isCircular()) head.prevId = head.id;
+    state.nodes[head.id] = head;
+    state.headId = head.id;
+  }
+
+  // ========== init（返回 Step[]，用于预设场景演示初始化过程） ==========
   function init(): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'init';
@@ -86,11 +102,15 @@ export function useLinkedList(initialType: ListType = 'single') {
     steps.push({
       codeLine: 2, note: '分配头结点内存',
       action: () => {
-        const head = createNode('head', { nextId: null, prevId: null, isHead: true });
+        const head = createNode('head', {
+          nextId: isCircular() ? 'PLACEHOLDER' : null,
+          prevId: isDouble() ? 'PLACEHOLDER' : null,
+          isHead: true,
+        });
+        if (isCircular()) head.nextId = head.id;
+        if (isDouble() && isCircular()) head.prevId = head.id;
         state.nodes[head.id] = head;
         state.headId = head.id;
-        if (isCircular()) head.nextId = head.id;        // 循环：头指向自己
-        if (isDouble()) head.prevId = head.id;          // 双向循环：prev 也指向自己
         currentNote.value = `L = malloc → 头结点`;
       },
     });
@@ -106,9 +126,8 @@ export function useLinkedList(initialType: ListType = 'single') {
     const steps: Step[] = [];
     currentCode.value = 'insert';
 
-    if (state.headId === null) {
-      steps.push(...init());
-    }
+    // 同步确保头结点存在（不要等 steps 执行！）
+    ensureHead();
 
     // 找到前驱 p
     const pId = findPredecessor(index);
@@ -219,6 +238,8 @@ export function useLinkedList(initialType: ListType = 'single') {
   function remove(index: number): Step[] {
     const steps: Step[] = [];
     currentCode.value = 'remove';
+
+    ensureHead();  // 同步确保头结点存在
 
     const pId = findPredecessor(index);
     const p = pId !== null ? state.nodes[pId] : null;
