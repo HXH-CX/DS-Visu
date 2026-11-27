@@ -7,7 +7,7 @@
 
 ## 1. 项目一句话介绍
 
-**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）与排序（5 种算法），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
+**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）、排序（5 种算法）与图（DFS / BFS），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
 
 ---
 
@@ -50,6 +50,7 @@ src/
 │   ├── application.ts        # 括号匹配 / 表达式转换
 │   ├── tree.ts               # 二叉树与四种遍历
 │   ├── sort.ts               # 5 种排序
+│   ├── graph.ts              # 无向图 DFS / BFS
 │   └── animation.ts          # Step / 速度 / 动画状态
 │
 ├── composables/              # 每个文件导出一个 useXxx 函数
@@ -59,6 +60,7 @@ src/
 │   ├── useQueue.ts
 │   ├── useTree.ts
 │   ├── useSort.ts
+│   ├── useGraph.ts
 │   ├── useBracketMatch.ts
 │   ├── useExpressionConvert.ts
 │   ├── usePolishConvert.ts
@@ -72,7 +74,8 @@ src/
 │   ├── code-snippets-queue.ts        # 队列伪代码 + 预设场景
 │   ├── code-snippets-app.ts          # 应用伪代码 + 预设输入
 │   ├── code-snippets-tree.ts         # 二叉树伪代码 + 预设树
-│   └── code-snippets-sort.ts         # 排序伪代码 + 示例数据
+│   ├── code-snippets-sort.ts         # 排序伪代码 + 示例数据
+│   └── code-snippets-graph.ts        # 图伪代码 + 预设图
 │
 ├── components/
 │   ├── home/
@@ -87,6 +90,7 @@ src/
 │   │   ├── ApplicationOperationPanel.vue
 │   │   ├── TreeOperationPanel.vue
 │   │   ├── SortOperationPanel.vue
+│   │   ├── GraphOperationPanel.vue
 │   │   ├── CodePanel.vue
 │   │   └── PlayControls.vue
 │   └── canvas/
@@ -98,7 +102,8 @@ src/
 │       ├── ExpressionCanvas.vue
 │       ├── PolishCanvas.vue
 │       ├── TreeCanvas.vue
-│       └── SortCanvas.vue
+│       ├── SortCanvas.vue
+│       └── GraphCanvas.vue
 ```
 
 ---
@@ -354,7 +359,9 @@ export const SEQUENCE_LIST_INSERT = {
 7. ✅ **栈的应用** — 括号匹配、中缀↔前后缀转换
 8. ✅ **二叉树** — useTree + TreeCanvas + TreeOperationPanel（4 种遍历）
 9. ✅ **排序** — useSort + SortCanvas + SortOperationPanel（5 种算法）
-10. ⬜ **部署** — Trae deployment 上线（待办）
+10. ✅ **图** — useGraph + GraphCanvas + GraphOperationPanel（DFS / BFS）
+11. ⬜ **查找** — 二分查找 / 二叉搜索树 / 哈希表（规划中）
+12. ⬜ **部署** — Trae deployment 上线（待办）
 
 ---
 

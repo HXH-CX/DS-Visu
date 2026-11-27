@@ -5,7 +5,15 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
-import type { StackKind, QueueKind, AppKind, TreeTraversal, SortAlgorithm } from '@/types';
+import type {
+  StackKind,
+  QueueKind,
+  AppKind,
+  TreeTraversal,
+  SortAlgorithm,
+  GraphAlgorithm,
+  GraphKind,
+} from '@/types';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
 import { useSequenceList } from '@/composables/useSequenceList';
@@ -14,6 +22,7 @@ import { useStack } from '@/composables/useStack';
 import { useQueue } from '@/composables/useQueue';
 import { useTree } from '@/composables/useTree';
 import { useSort } from '@/composables/useSort';
+import { useGraph } from '@/composables/useGraph';
 import { useBracketMatch } from '@/composables/useBracketMatch';
 import { useExpressionConvert } from '@/composables/useExpressionConvert';
 import { usePolishConvert } from '@/composables/usePolishConvert';
@@ -23,6 +32,7 @@ import { STACK_PRESET_SCENES } from '@/data/code-snippets-stack';
 import { QUEUE_PRESET_SCENES } from '@/data/code-snippets-queue';
 import { TREE_PRESETS } from '@/data/code-snippets-tree';
 import { SORT_PRESETS } from '@/data/code-snippets-sort';
+import { GRAPH_PRESETS } from '@/data/code-snippets-graph';
 import {
   BRACKET_PRESETS,
   CONVERT_PRESETS,
@@ -36,6 +46,7 @@ import StackCanvas from '@/components/canvas/StackCanvas.vue';
 import QueueCanvas from '@/components/canvas/QueueCanvas.vue';
 import TreeCanvas from '@/components/canvas/TreeCanvas.vue';
 import SortCanvas from '@/components/canvas/SortCanvas.vue';
+import GraphCanvas from '@/components/canvas/GraphCanvas.vue';
 import BracketCanvas from '@/components/canvas/BracketCanvas.vue';
 import ExpressionCanvas from '@/components/canvas/ExpressionCanvas.vue';
 import PolishCanvas from '@/components/canvas/PolishCanvas.vue';
@@ -45,10 +56,11 @@ import StackOperationPanel from '@/components/workspace/StackOperationPanel.vue'
 import QueueOperationPanel from '@/components/workspace/QueueOperationPanel.vue';
 import TreeOperationPanel from '@/components/workspace/TreeOperationPanel.vue';
 import SortOperationPanel from '@/components/workspace/SortOperationPanel.vue';
+import GraphOperationPanel from '@/components/workspace/GraphOperationPanel.vue';
 import ApplicationOperationPanel from '@/components/workspace/ApplicationOperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
 
-type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort';
+type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph';
 
 const props = defineProps<{
   initialTab?: TabKey;
@@ -105,6 +117,7 @@ const expr = useExpressionConvert();
 const polish = usePolishConvert();
 const tree = useTree();
 const sorter = useSort();
+const graph = useGraph();
 const anim = useAnimation();
 
 // ========== 栈的实现方式 ==========
@@ -174,6 +187,7 @@ const activeState = computed(() => {
   if (activeTab.value === 'queue') return queue.state;
   if (activeTab.value === 'tree') return tree.state;
   if (activeTab.value === 'sort') return sorter.state;
+  if (activeTab.value === 'graph') return graph.state;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.state;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.state;
@@ -186,6 +200,7 @@ const currentCode = computed(() => {
   if (activeTab.value === 'queue') return queue.currentCode.value;
   if (activeTab.value === 'tree') return tree.currentCode.value;
   if (activeTab.value === 'sort') return sorter.currentCode.value;
+  if (activeTab.value === 'graph') return graph.currentCode.value;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.currentCode.value;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentCode.value;
@@ -198,6 +213,7 @@ const currentNote = computed(() => {
   if (activeTab.value === 'queue') return queue.currentNote.value;
   if (activeTab.value === 'tree') return tree.currentNote.value;
   if (activeTab.value === 'sort') return sorter.currentNote.value;
+  if (activeTab.value === 'graph') return graph.currentNote.value;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.currentNote.value;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentNote.value;
@@ -226,6 +242,7 @@ const tabs = [
   { key: 'app' as const, label: '应用', title: '栈的应用 · 工作台', subtitle: 'Stack Applications' },
   { key: 'tree' as const, label: '二叉树', title: '二叉树 · 工作台', subtitle: 'Binary Tree' },
   { key: 'sort' as const, label: '排序', title: '排序 · 工作台', subtitle: 'Sorting' },
+  { key: 'graph' as const, label: '图', title: '图 · 工作台', subtitle: 'Graph' },
 ];
 
 const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
@@ -440,6 +457,32 @@ function doSortClear() {
   sorter.clear();
 }
 
+// ========== 图操作 ==========
+function doGraphRun(algorithm: GraphAlgorithm) {
+  anim.reset();
+  playSteps(graph.run(algorithm));
+}
+function doGraphPreset(presetId: string) {
+  anim.reset();
+  stateSnapshot = null;
+  graph.buildPreset(presetId);
+}
+function doGraphStart(nodeId: string) {
+  anim.reset();
+  stateSnapshot = null;
+  graph.setStart(nodeId);
+}
+function doGraphKind(kind: GraphKind) {
+  anim.reset();
+  stateSnapshot = null;
+  graph.setKind(kind);
+}
+function doGraphClear() {
+  anim.reset();
+  stateSnapshot = null;
+  graph.clear();
+}
+
 function doPlayPreset(sceneId: string) {
   anim.reset();
 
@@ -514,6 +557,7 @@ watch(
     else if (newTab === 'queue') queue.quickBuild([10, 20, 30]);
     else if (newTab === 'tree') tree.quickBuild(TREE_PRESETS[0].values);
     else if (newTab === 'sort') sorter.quickBuild(SORT_PRESETS[0].values);
+    else if (newTab === 'graph') graph.buildPreset(GRAPH_PRESETS[0].id);
     else if (newTab === 'app') {
       if (appKind.value === 'bracket') {
         bracket.setInput(BRACKET_PRESETS[0].input);
@@ -770,6 +814,16 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           @random="doSortRandom"
           @clear="doSortClear"
         />
+        <GraphOperationPanel
+          v-else-if="activeTab === 'graph'"
+          :state="graph.state"
+          :disabled="isBusy"
+          @run="doGraphRun"
+          @preset="doGraphPreset"
+          @start="doGraphStart"
+          @kind="doGraphKind"
+          @clear="doGraphClear"
+        />
         <OperationPanel
           v-else
           :state="currentState"
@@ -801,6 +855,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <QueueCanvas v-else-if="activeTab === 'queue'" key="queue" :state="queue.state" />
           <TreeCanvas v-else-if="activeTab === 'tree'" key="tree" :state="tree.state" />
           <SortCanvas v-else-if="activeTab === 'sort'" key="sort" :state="sorter.state" />
+          <GraphCanvas v-else-if="activeTab === 'graph'" key="graph" :state="graph.state" />
           <BracketCanvas v-else-if="appKind === 'bracket'" key="bracket" :state="bracket.state" />
           <ExpressionCanvas
             v-else-if="appKind === 'postfix' || appKind === 'prefix'"

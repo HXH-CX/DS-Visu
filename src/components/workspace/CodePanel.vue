@@ -50,9 +50,10 @@ import {
   SORT_QUICK,
   SORT_HEAP,
 } from '@/data/code-snippets-sort';
+import { GRAPH_DFS, GRAPH_BFS } from '@/data/code-snippets-graph';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort';
+  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph';
   stackType?: StackKind;
   queueType?: QueueKind;
   appType?: AppKind;
@@ -63,7 +64,8 @@ const props = defineProps<{
     | 'bracket' | 'postfix' | 'prefix'
     | 'postfixToInfix' | 'prefixToInfix'
     | 'preorder' | 'inorder' | 'postorder' | 'levelorder'
-    | 'bubble' | 'selection' | 'insertion' | 'quick' | 'heap';
+    | 'bubble' | 'selection' | 'insertion' | 'quick' | 'heap'
+    | 'dfs' | 'bfs';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -117,6 +119,9 @@ const codeData = computed(() => {
       case 'heap':      return SORT_HEAP;
       default:          return SORT_BUBBLE;
     }
+  }
+  if (props.listType === 'graph') {
+    return props.currentCode === 'bfs' ? GRAPH_BFS : GRAPH_DFS;
   }
   const linked = props.listType === 'linked';
   switch (props.currentCode) {
@@ -176,6 +181,14 @@ const title = computed(() => {
       heap: 'HeapSort — 堆排序',
     };
     return map[props.currentCode] ?? 'Sorting';
+  }
+  if (props.listType === 'graph') {
+    const map: Record<string, string> = {
+      init: 'Graph — 无向图',
+      dfs: 'DFS — 深度优先遍历',
+      bfs: 'BFS — 广度优先遍历',
+    };
+    return map[props.currentCode] ?? 'Graph';
   }
   const map: Record<string, string> = {
     init: 'InitList — 初始化',

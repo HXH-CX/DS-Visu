@@ -1,8 +1,8 @@
 # 技术设计文档 (Tech Design) — DS-Visu
 
-> **版本**: v2.0  
+> **版本**: v2.1  
 > **日期**: 2026-11-27  
-> **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序）
+> **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序 / 图）
 
 ---
 
@@ -51,6 +51,7 @@ ds-visu/
     │   ├── application.ts        # 括号匹配 / 表达式转换
     │   ├── tree.ts               # 二叉树与四种遍历
     │   ├── sort.ts               # 5 种排序
+    │   ├── graph.ts              # 无向图 DFS / BFS
     │   └── animation.ts          # Step / 速度 / 动画状态
     │
     ├── composables/              # 组合式函数（状态 + 逻辑）
@@ -60,6 +61,7 @@ ds-visu/
     │   ├── useQueue.ts           # 循环队列 / 链队列
     │   ├── useTree.ts            # 二叉树四种遍历
     │   ├── useSort.ts            # 5 种排序算法
+    │   ├── useGraph.ts           # 无向图 DFS / BFS
     │   ├── useBracketMatch.ts    # 括号匹配
     │   ├── useExpressionConvert.ts # 中缀 → 后缀 / 前缀
     │   ├── usePolishConvert.ts   # 后缀 / 前缀 → 中缀
@@ -73,13 +75,14 @@ ds-visu/
     │   ├── code-snippets-queue.ts       # 队列伪代码 + 预设场景
     │   ├── code-snippets-app.ts         # 应用伪代码 + 预设输入
     │   ├── code-snippets-tree.ts        # 二叉树伪代码 + 预设树
-    │   └── code-snippets-sort.ts        # 排序伪代码 + 示例数据
+    │   ├── code-snippets-sort.ts        # 排序伪代码 + 示例数据
+    │   └── code-snippets-graph.ts       # 图伪代码 + 预设图
     │
     ├── components/               # 可复用组件
     │   ├── home/                 # 首页组件
     │   │   ├── HomeView.vue      # 首页整体
     │   │   ├── FloatingNodes.vue # 动效背景
-    │   │   └── EntryCard.vue     # 入口卡片（6 个模块）
+    │   │   └── EntryCard.vue     # 入口卡片（8 个模块）
     │   │
     │   ├── workspace/            # 工作台组件
     │   │   ├── WorkspaceView.vue # 工作台整体布局 + Tab 切换
@@ -89,6 +92,7 @@ ds-visu/
     │   │   ├── ApplicationOperationPanel.vue # 栈的应用面板
     │   │   ├── TreeOperationPanel.vue    # 二叉树操作面板
     │   │   ├── SortOperationPanel.vue    # 排序操作面板
+    │   │   ├── GraphOperationPanel.vue   # 图操作面板
     │   │   ├── CodePanel.vue     # 底部代码对照面板
     │   │   └── PlayControls.vue  # 播放控制栏
     │   │
@@ -101,7 +105,8 @@ ds-visu/
     │   │   ├── ExpressionCanvas.vue    # 中缀转前后缀
     │   │   ├── PolishCanvas.vue        # 前后缀转中缀
     │   │   ├── TreeCanvas.vue          # 二叉树
-    │   │   └── SortCanvas.vue          # 排序柱状图
+    │   │   ├── SortCanvas.vue          # 排序柱状图
+    │   │   └── GraphCanvas.vue         # 无向图 + 存储结构
 ```
 
 ---
@@ -314,6 +319,40 @@ export interface SortState {
 }
 ```
 
+### 4.7 图（Graph）
+
+```typescript
+// types/graph.ts
+export type GraphKind = 'matrix' | 'list';                // 存储结构
+export type GraphNodeStatus = 'normal' | 'visiting' | 'visited' | 'queued';
+export type GraphAlgorithm = 'dfs' | 'bfs';
+export type GraphOpType = 'init' | GraphAlgorithm;
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  x: number;              // 预设固定坐标
+  y: number;
+  status: GraphNodeStatus;
+}
+
+export interface GraphEdge {
+  id: string;
+  from: string;
+  to: string;             // 无向边，from / to 不分方向
+}
+
+export interface GraphState {
+  kind: GraphKind;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  startId: string | null;
+  visitOrder: string[];   // 访问序列
+  dfsStack: string[];     // DFS 递归栈
+  bfsQueue: string[];     // BFS 辅助队列
+}
+```
+
 ---
 
 ## 5. 动画系统设计
@@ -452,6 +491,17 @@ function layoutLinkedList(nodes: Map<string, ListNode>, headId: string | null) {
 - 颜色区分：未排序蓝 / 比较中黄 / 交换红 / 枢轴紫 / 已归位绿
 - 顶部信息行显示算法名、比较次数与交换 / 移动次数
 - 数据规模默认 8 个，画布宽度随数据量自适应
+
+### 6.6 图画布与存储结构渲染
+
+- 顶点坐标由预设数据提供，遍历过程中位置不变，只按 `status` 改变填充 / 描边颜色
+- 无向边用直线绘制，不画箭头；两端都已完成时转绿，任一端正在访问时转黄，在队列中时转紫
+- 起点用虚线圆环标记
+- 画布下方依次显示：访问序列、DFS 递归栈、BFS 辅助队列、当前存储结构
+- 存储结构：
+  - 邻接矩阵：`n × n` 0/1 表格，行列头为顶点标签，1 的格子高亮
+  - 邻接表：每行「顶点 → 邻接点…」，无边时显示 `NULL`
+- 遍历时栈 / 队列内容用圆角小标签横向排列，直观看到压栈、出栈与入队、出队
 
 ---
 
@@ -612,6 +662,31 @@ export function useSort() {
 
 > 生成步骤时用局部数组模拟，`action` 中再修改 reactive state；注意用 `const` 捕获循环下标，避免闭包引用被后续递增改变。
 
+### 7.8 useGraph — 图的遍历
+
+```typescript
+// composables/useGraph.ts
+export function useGraph() {
+  const state = reactive<GraphState>({
+    kind: 'matrix', nodes: [], edges: [], startId: null,
+    visitOrder: [], dfsStack: [], bfsQueue: [],
+  });
+  const currentCode = ref<GraphOpType>('init');
+
+  function buildPreset(presetId: string): void { ... }   // 加载预设图
+  function setKind(kind: GraphKind): void { ... }        // 切换存储结构
+  function setStart(id: string): void { ... }            // 切换起点并清空遍历痕迹
+  function clear(): void { ... }
+  function dfs(): Step[] { ... }                         // 递归模拟：进入压栈，回溯出栈
+  function bfs(): Step[] { ... }                         // 队列模拟：入队 queued，出队 visiting
+  function run(algorithm: GraphAlgorithm): Step[] { ... }
+
+  return { state, currentCode, currentNote, /* 上述方法 */ };
+}
+```
+
+> 邻居顺序按 `edges` 数组出现顺序收集；DFS 用局部 `visited` 集合做递归生成，BFS 用局部队列生成，`action` 只负责改状态与栈 / 队列内容。
+
 ---
 
 ## 8. 构建与部署
@@ -656,3 +731,4 @@ npm run preview  # 本地预览构建产物
 | 8 | 二叉树布局 | 中序序号定 x、深度定 y | 无需额外布局库，任意形态不重叠 |
 | 9 | 二叉树建树 | 层序数组（`2i+1 / 2i+2`） | 便于预设与随机生成，代码直观 |
 | 10 | 排序柱状图 | 柱子位置固定，交换 value | 高度过渡更自然，DOM key 稳定 |
+| 11 | 图顶点布局 | 预设固定坐标 + 无向直线 | 小规模教学图无需布局算法，动画中位置稳定便于观察栈 / 队列变化 |

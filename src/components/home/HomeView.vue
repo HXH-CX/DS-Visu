@@ -10,7 +10,7 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort'];
+  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph'];
 }>();
 
 function handleEnter(type: string) {
@@ -21,7 +21,8 @@ function handleEnter(type: string) {
     type === 'queue' ||
     type === 'app' ||
     type === 'tree' ||
-    type === 'sort'
+    type === 'sort' ||
+    type === 'graph'
   )
     emit('enter', type);
 }
@@ -221,6 +222,15 @@ function handleEnter(type: string) {
             description="用栈解决真实问题：括号匹配逐字符入栈比对；中缀表达式转换为后缀/前缀，并可一键把结果再转回中缀。"
             accent-color="rose"
             icon="app"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="图"
+            subtitle="Graph · DFS / BFS"
+            description="无向图的邻接矩阵与邻接表存储。深度优先沿路径深入、广度优先逐层扩展，递归栈与队列内容同步可见。"
+            accent-color="teal"
+            icon="graph"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />
