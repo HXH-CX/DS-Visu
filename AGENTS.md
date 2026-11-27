@@ -7,7 +7,7 @@
 
 ## 1. 项目一句话介绍
 
-**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前 MVP 只做顺序表和单链表，核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
+**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）与排序（5 种算法），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
 
 ---
 
@@ -44,17 +44,35 @@ src/
 ├── types/
 │   ├── index.ts              # 统一导出
 │   ├── sequence-list.ts
-│   └── linked-list.ts
+│   ├── linked-list.ts
+│   ├── stack.ts
+│   ├── queue.ts
+│   ├── application.ts        # 括号匹配 / 表达式转换
+│   ├── tree.ts               # 二叉树与四种遍历
+│   ├── sort.ts               # 5 种排序
+│   └── animation.ts          # Step / 速度 / 动画状态
 │
 ├── composables/              # 每个文件导出一个 useXxx 函数
 │   ├── useSequenceList.ts
 │   ├── useLinkedList.ts
+│   ├── useStack.ts
+│   ├── useQueue.ts
+│   ├── useTree.ts
+│   ├── useSort.ts
+│   ├── useBracketMatch.ts
+│   ├── useExpressionConvert.ts
+│   ├── usePolishConvert.ts
 │   ├── useAnimation.ts
-│   └── useCodeHighlight.ts
+│   └── useTheme.ts
 │
 ├── data/
-│   ├── preset-scenes.ts      # 预设演示场景的操作序列
-│   └── code-snippets.ts      # C 语言伪代码（按操作分段存）
+│   ├── code-snippets.ts              # 顺序表伪代码
+│   ├── code-snippets-linked-list.ts  # 链表伪代码
+│   ├── code-snippets-stack.ts        # 栈伪代码 + 预设场景
+│   ├── code-snippets-queue.ts        # 队列伪代码 + 预设场景
+│   ├── code-snippets-app.ts          # 应用伪代码 + 预设输入
+│   ├── code-snippets-tree.ts         # 二叉树伪代码 + 预设树
+│   └── code-snippets-sort.ts         # 排序伪代码 + 示例数据
 │
 ├── components/
 │   ├── home/
@@ -63,23 +81,24 @@ src/
 │   │   └── EntryCard.vue
 │   ├── workspace/
 │   │   ├── WorkspaceView.vue
-│   │   ├── TabBar.vue
-│   │   ├── OperationPanel.vue
-│   │   ├── CanvasArea.vue
-│   │   └── CodePanel.vue
-│   ├── canvas/
-│   │   ├── SequenceListCanvas.vue
-│   │   ├── LinkedListCanvas.vue
-│   │   ├── SequenceNode.vue
-│   │   └── LinkedListNode.vue
-│   └── ui/
-│       ├── Button.vue
-│       ├── Input.vue
-│       ├── SpeedControl.vue
-│       └── PlayControls.vue
-│
-└── utils/
-    └── anim.ts
+│   │   ├── OperationPanel.vue          # 顺序表 / 链表
+│   │   ├── StackOperationPanel.vue
+│   │   ├── QueueOperationPanel.vue
+│   │   ├── ApplicationOperationPanel.vue
+│   │   ├── TreeOperationPanel.vue
+│   │   ├── SortOperationPanel.vue
+│   │   ├── CodePanel.vue
+│   │   └── PlayControls.vue
+│   └── canvas/
+│       ├── SequenceListCanvas.vue
+│       ├── LinkedListCanvas.vue
+│       ├── StackCanvas.vue
+│       ├── QueueCanvas.vue
+│       ├── BracketCanvas.vue
+│       ├── ExpressionCanvas.vue
+│       ├── PolishCanvas.vue
+│       ├── TreeCanvas.vue
+│       └── SortCanvas.vue
 ```
 
 ---
@@ -326,13 +345,16 @@ export const SEQUENCE_LIST_INSERT = {
 
 不要同时做所有功能，按以下顺序迭代：
 
-1. **脚手架** — Vite + Vue 3 + TS + Tailwind 初始化，能跑起来
-2. **首页** — HomeView + FloatingNodes + EntryCard，从首页能进入工作台
-3. **顺序表核心** — useSequenceList + SequenceListCanvas + CodePanel，能创建、插入、删除，动画和代码都对
-4. **播放控制** — useAnimation + PlayControls，暂停/单步/调速/重置
-5. **链表核心** — useLinkedList + LinkedListCanvas，同顺序表的完整操作
-6. **预设场景** — data/preset-scenes.ts，一键演示按钮
-7. **部署** — Trae deployment 上线
+1. ✅ **脚手架** — Vite + Vue 3 + TS + Tailwind 初始化，能跑起来
+2. ✅ **首页** — HomeView + FloatingNodes + EntryCard，从首页能进入工作台
+3. ✅ **顺序表核心** — useSequenceList + SequenceListCanvas + CodePanel
+4. ✅ **播放控制** — useAnimation + PlayControls，暂停/单步/调速/重置
+5. ✅ **链表核心** — useLinkedList + LinkedListCanvas（4 种形态）
+6. ✅ **栈 / 队列** — useStack + useQueue 及对应画布与面板
+7. ✅ **栈的应用** — 括号匹配、中缀↔前后缀转换
+8. ✅ **二叉树** — useTree + TreeCanvas + TreeOperationPanel（4 种遍历）
+9. ✅ **排序** — useSort + SortCanvas + SortOperationPanel（5 种算法）
+10. ⬜ **部署** — Trae deployment 上线（待办）
 
 ---
 

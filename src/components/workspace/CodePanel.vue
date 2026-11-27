@@ -43,9 +43,16 @@ import {
   TREE_POSTORDER,
   TREE_LEVELORDER,
 } from '@/data/code-snippets-tree';
+import {
+  SORT_BUBBLE,
+  SORT_SELECTION,
+  SORT_INSERTION,
+  SORT_QUICK,
+  SORT_HEAP,
+} from '@/data/code-snippets-sort';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree';
+  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort';
   stackType?: StackKind;
   queueType?: QueueKind;
   appType?: AppKind;
@@ -55,7 +62,8 @@ const props = defineProps<{
     | 'enqueue' | 'dequeue' | 'getFront'
     | 'bracket' | 'postfix' | 'prefix'
     | 'postfixToInfix' | 'prefixToInfix'
-    | 'preorder' | 'inorder' | 'postorder' | 'levelorder';
+    | 'preorder' | 'inorder' | 'postorder' | 'levelorder'
+    | 'bubble' | 'selection' | 'insertion' | 'quick' | 'heap';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -99,6 +107,15 @@ const codeData = computed(() => {
       case 'postorder': return TREE_POSTORDER;
       case 'levelorder': return TREE_LEVELORDER;
       default:          return TREE_PREORDER;
+    }
+  }
+  if (props.listType === 'sort') {
+    switch (props.currentCode) {
+      case 'selection': return SORT_SELECTION;
+      case 'insertion': return SORT_INSERTION;
+      case 'quick':     return SORT_QUICK;
+      case 'heap':      return SORT_HEAP;
+      default:          return SORT_BUBBLE;
     }
   }
   const linked = props.listType === 'linked';
@@ -148,6 +165,17 @@ const title = computed(() => {
       levelorder: 'LevelOrder — 层次遍历',
     };
     return map[props.currentCode] ?? 'BiTree';
+  }
+  if (props.listType === 'sort') {
+    const map: Record<string, string> = {
+      init: 'Sorting — 排序',
+      bubble: 'BubbleSort — 冒泡排序',
+      selection: 'SelectionSort — 选择排序',
+      insertion: 'InsertionSort — 插入排序',
+      quick: 'QuickSort — 快速排序',
+      heap: 'HeapSort — 堆排序',
+    };
+    return map[props.currentCode] ?? 'Sorting';
   }
   const map: Record<string, string> = {
     init: 'InitList — 初始化',

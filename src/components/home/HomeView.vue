@@ -10,7 +10,7 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree'];
+  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort'];
 }>();
 
 function handleEnter(type: string) {
@@ -20,7 +20,8 @@ function handleEnter(type: string) {
     type === 'stack' ||
     type === 'queue' ||
     type === 'app' ||
-    type === 'tree'
+    type === 'tree' ||
+    type === 'sort'
   )
     emit('enter', type);
 }
@@ -159,7 +160,7 @@ function handleEnter(type: string) {
         </div>
 
         <!-- 入口卡片组 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
           <EntryCard
             title="顺序表"
             subtitle="Sequential List"
@@ -202,6 +203,15 @@ function handleEnter(type: string) {
             description="链式存储的二叉树。前序、中序、后序与层次遍历逐结点动画，访问顺序实时记录在画布下方。"
             accent-color="cyan"
             icon="tree"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="排序"
+            subtitle="Sorting · 5 种算法"
+            description="冒泡、选择、插入、快速、堆排序。柱状图逐次比较与交换，算法效率差异一眼可见。"
+            accent-color="lime"
+            icon="sort"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />

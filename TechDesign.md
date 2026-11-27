@@ -1,8 +1,8 @@
 # 技术设计文档 (Tech Design) — DS-Visu
 
-> **版本**: v1.0  
-> **日期**: 2026-11-26  
-> **状态**: 已确认
+> **版本**: v2.0  
+> **日期**: 2026-11-27  
+> **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序）
 
 ---
 
@@ -44,46 +44,64 @@ ds-visu/
     │
     ├── types/                    # 类型定义
     │   ├── index.ts              # 公共类型导出
-    │   ├── sequence-list.ts      # 顺序表相关类型
-    │   └── linked-list.ts        # 链表相关类型
+    │   ├── sequence-list.ts      # 顺序表
+    │   ├── linked-list.ts        # 链表（4 种形态）
+    │   ├── stack.ts              # 顺序栈 / 链栈
+    │   ├── queue.ts              # 循环队列 / 链队列
+    │   ├── application.ts        # 括号匹配 / 表达式转换
+    │   ├── tree.ts               # 二叉树与四种遍历
+    │   ├── sort.ts               # 5 种排序
+    │   └── animation.ts          # Step / 速度 / 动画状态
     │
     ├── composables/              # 组合式函数（状态 + 逻辑）
     │   ├── useSequenceList.ts    # 顺序表数据结构 + 操作逻辑
     │   ├── useLinkedList.ts      # 链表数据结构 + 操作逻辑
+    │   ├── useStack.ts           # 顺序栈 / 链栈
+    │   ├── useQueue.ts           # 循环队列 / 链队列
+    │   ├── useTree.ts            # 二叉树四种遍历
+    │   ├── useSort.ts            # 5 种排序算法
+    │   ├── useBracketMatch.ts    # 括号匹配
+    │   ├── useExpressionConvert.ts # 中缀 → 后缀 / 前缀
+    │   ├── usePolishConvert.ts   # 后缀 / 前缀 → 中缀
     │   ├── useAnimation.ts       # 动画播放控制（播放/暂停/单步/速度）
-    │   └── useCodeHighlight.ts   # 代码高亮 + 注释文本
+    │   └── useTheme.ts           # 深浅主题切换
     │
     ├── data/                     # 静态数据
-    │   ├── preset-scenes.ts      # 预设演示场景
-    │   └── code-snippets.ts      # C 语言伪代码片段（按操作分段）
+    │   ├── code-snippets.ts      # 顺序表伪代码
+    │   ├── code-snippets-linked-list.ts # 链表伪代码
+    │   ├── code-snippets-stack.ts       # 栈伪代码 + 预设场景
+    │   ├── code-snippets-queue.ts       # 队列伪代码 + 预设场景
+    │   ├── code-snippets-app.ts         # 应用伪代码 + 预设输入
+    │   ├── code-snippets-tree.ts        # 二叉树伪代码 + 预设树
+    │   └── code-snippets-sort.ts        # 排序伪代码 + 示例数据
     │
     ├── components/               # 可复用组件
     │   ├── home/                 # 首页组件
     │   │   ├── HomeView.vue      # 首页整体
     │   │   ├── FloatingNodes.vue # 动效背景
-    │   │   └── EntryCard.vue     # 入口卡片（顺序表/链表）
+    │   │   └── EntryCard.vue     # 入口卡片（6 个模块）
     │   │
     │   ├── workspace/            # 工作台组件
-    │   │   ├── WorkspaceView.vue # 工作台整体布局
-    │   │   ├── TabBar.vue        # 顶部 Tab 切换
-    │   │   ├── OperationPanel.vue# 左侧操作面板（通用）
-    │   │   ├── CanvasArea.vue    # 中间画布区域（容器）
-    │   │   └── CodePanel.vue     # 底部代码对照面板
+    │   │   ├── WorkspaceView.vue # 工作台整体布局 + Tab 切换
+    │   │   ├── OperationPanel.vue        # 顺序表 / 链表操作面板
+    │   │   ├── StackOperationPanel.vue   # 栈操作面板
+    │   │   ├── QueueOperationPanel.vue   # 队列操作面板
+    │   │   ├── ApplicationOperationPanel.vue # 栈的应用面板
+    │   │   ├── TreeOperationPanel.vue    # 二叉树操作面板
+    │   │   ├── SortOperationPanel.vue    # 排序操作面板
+    │   │   ├── CodePanel.vue     # 底部代码对照面板
+    │   │   └── PlayControls.vue  # 播放控制栏
     │   │
     │   ├── canvas/               # 画布内组件
     │   │   ├── SequenceListCanvas.vue  # 顺序表 SVG 渲染
     │   │   ├── LinkedListCanvas.vue    # 链表 SVG 渲染
-    │   │   ├── SequenceNode.vue        # 顺序表单个格子
-    │   │   └── LinkedListNode.vue      # 链表单个节点
-    │   │
-    │   └── ui/                   # 通用 UI 组件
-    │       ├── Button.vue        # 按钮
-    │       ├── Input.vue         # 输入框
-    │       ├── SpeedControl.vue  # 速度控制
-    │       └── PlayControls.vue  # 播放控制栏
-    │
-    └── utils/                     # 工具函数
-        └── anim.ts                # 动画相关工具（requestAnimationFrame 封装等）
+    │   │   ├── StackCanvas.vue         # 顺序栈 / 链栈
+    │   │   ├── QueueCanvas.vue         # 循环队列 / 链队列
+    │   │   ├── BracketCanvas.vue       # 括号匹配
+    │   │   ├── ExpressionCanvas.vue    # 中缀转前后缀
+    │   │   ├── PolishCanvas.vue        # 前后缀转中缀
+    │   │   ├── TreeCanvas.vue          # 二叉树
+    │   │   └── SortCanvas.vue          # 排序柱状图
 ```
 
 ---
@@ -110,8 +128,8 @@ ds-visu/
 │  └────┬─────┴──────────┬───────────┴────────┬────────┘  │
 │       │                │                    │           │
 │       ▼                ▼                    ▼           │
-│  useSequenceList / useLinkedList      useCodeHighlight  │
-│  (数据结构操作 + 步骤序列)                               │
+│  各结构 composables (useXxx)           CodePanel 计算属性   │
+│  (数据结构操作 + 返回 Step[])                            │
 │       │                │                                │
 │       ▼                ▼                                │
 │          useAnimation (播放引擎)                         │
@@ -129,20 +147,19 @@ ds-visu/
 用户点击按钮
     │
     ▼
-OperationPanel 发出事件 → 调用 useSequenceList.insert(i, val)
+OperationPanel 发出事件 → 调用对应 useXxx 的操作（如 insert / push / traverse）
     │
     ▼
-useSequenceList 执行操作逻辑，同时生成 Step[] 步骤序列
+composable 执行操作逻辑，同时生成 Step[] 步骤序列
     │
     ▼
 useAnimation 接收 Step[]，进入"播放"状态
     │
     ▼
 定时器每 tick 执行一个 Step：
-    ├── 更新数据结构状态 (state.ref)
-    ├── 设置当前代码行号 (currentCodeLine.ref)
-    ├── 设置操作注释文本 (operationNote.ref)
-    └── CanvasArea watch 到数据变化 → 触发 SVG 更新 + CSS 过渡
+    ├── 调用 action() 更新结构状态与当前注释
+    ├── CodePanel 根据 currentIndex 高亮对应 codeLine
+    └── Canvas watch 到数据变化 → 触发 SVG 更新 + CSS 过渡
 ```
 
 ---
@@ -228,6 +245,72 @@ export interface CodeSnippet {
     annotations: Record<number, string>;
   };
   // ... 其他操作类似
+}
+```
+
+### 4.5 其他结构（栈 / 队列 / 二叉树）
+
+```typescript
+// types/stack.ts
+export type StackKind = 'sequential' | 'linked';
+export interface StackState {
+  kind: StackKind;
+  capacity: number;
+  elements: StackElement[];          // 顺序栈：0 → 栈顶
+  top: number;                       // -1 表示空栈
+  nodes: Record<string, StackNode>;  // 链栈
+  topId: string | null;
+  length: number;
+}
+
+// types/queue.ts
+export type QueueKind = 'circular' | 'linked';
+export interface QueueState {
+  kind: QueueKind;
+  capacity: number;
+  elements: QueueElement[];          // 循环队列已占用槽位
+  front: number;
+  rear: number;                      // 队尾下一空位
+  nodes: Record<string, QueueNode>;  // 链队列
+  frontId: string | null;
+  rearId: string | null;
+  length: number;
+}
+
+// types/tree.ts
+export type TreeTraversal = 'preorder' | 'inorder' | 'postorder' | 'levelorder';
+export interface TreeNode {
+  id: string;
+  value: number | string;
+  leftId: string | null;
+  rightId: string | null;
+  status: 'normal' | 'visiting' | 'visited' | 'queued';
+}
+export interface TreeState {
+  rootId: string | null;
+  nodes: Record<string, TreeNode>;
+  visitOrder: (number | string)[];   // 实时遍历序列
+}
+```
+
+### 4.6 排序（Sort）
+
+```typescript
+// types/sort.ts
+export type SortAlgorithm = 'bubble' | 'selection' | 'insertion' | 'quick' | 'heap';
+export type SortBarStatus = 'normal' | 'comparing' | 'swapping' | 'pivot' | 'sorted';
+
+export interface SortBar {
+  id: string;
+  value: number;
+  status: SortBarStatus;
+}
+
+export interface SortState {
+  bars: SortBar[];        // 下标即柱子位置，排序时交换 value
+  algorithm: SortAlgorithm;
+  comparisons: number;    // 比较次数
+  swaps: number;          // 交换 / 移动次数
 }
 ```
 
@@ -345,6 +428,31 @@ function layoutLinkedList(nodes: Map<string, ListNode>, headId: string | null) {
 }
 ```
 
+### 6.4 二叉树渲染
+
+```
+             root
+             (1)
+           /     \
+         (2)     (3)
+         / \     / \
+       (4) (5) (6) (7)
+```
+
+- 水平坐标 = 中序遍历序号 × 水平间距；垂直坐标 = 深度 × 层距
+- 先画父子连线（`<line>`），再画圆形结点（`<circle>` + `<text>`）
+- 结点颜色按 `status`：普通蓝 / 访问中黄 / 已访问绿 / 已入队紫
+- 画布底部一行显示 `visitOrder` 遍历序列
+- 水平按中序排布可保证任意形态（含斜树）都不重叠，画布高度随最大深度自适应
+
+### 6.5 排序柱状图渲染
+
+- 柱子按下标水平排列，宽度固定，高度 = `value / maxValue × 最大高度`
+- 排序过程中不移动柱子，只交换 `value`，靠 `y` / `height` 的 CSS transition 形成高度变化动画
+- 颜色区分：未排序蓝 / 比较中黄 / 交换红 / 枢轴紫 / 已归位绿
+- 顶部信息行显示算法名、比较次数与交换 / 移动次数
+- 数据规模默认 8 个，画布宽度随数据量自适应
+
 ---
 
 ## 7. 组合式函数设计
@@ -420,6 +528,90 @@ export function useLinkedList() {
 }
 ```
 
+### 7.4 useStack / useQueue — 栈与队列
+
+```typescript
+// composables/useStack.ts
+export function useStack(initialKind: StackKind = 'sequential') {
+  const state = reactive<StackState>({ ... });
+  const currentCode = ref<'init' | 'push' | 'pop' | 'peek'>('init');
+  const currentNote = ref<string>('');
+
+  function setKind(kind: StackKind): void { ... }        // 保留元素切换实现
+  function quickBuild(values: (number | string)[]): void { ... }
+  function push(value: number | string): Step[] { ... }
+  function pop(): Step[] { ... }
+  function peek(): Step[] { ... }
+  function clear(): void { ... }
+
+  return { state, currentCode, currentNote, setKind, quickBuild, push, pop, peek, clear };
+}
+
+// composables/useQueue.ts —— 与 useStack 对称
+export function useQueue(initialKind: QueueKind = 'circular') {
+  // enqueue / dequeue / getFront / quickBuild / setKind / clear
+}
+```
+
+### 7.5 useTree — 二叉树遍历
+
+```typescript
+// composables/useTree.ts
+export function useTree() {
+  const state = reactive<TreeState>({ rootId: null, nodes: {}, visitOrder: [] });
+  const currentCode = ref<TreeOpType>('init');
+  const currentNote = ref<string>('');
+
+  function buildFromLevelOrder(values: (number | string | null)[]): void { ... }
+  function buildPreset(presetId: string): void { ... }
+  function randomTree(): void { ... }
+  function preorder(): Step[] { ... }
+  function inorder(): Step[] { ... }
+  function postorder(): Step[] { ... }
+  function levelorder(): Step[] { ... }   // 队列模拟 + queued 状态
+  function traverse(type: TreeTraversal): Step[] { ... }
+
+  return { state, currentCode, currentNote, /* 上述方法 */ };
+}
+```
+
+### 7.6 应用类 composables
+
+```typescript
+// composables/useBracketMatch.ts
+// state: input / chars / stack / result；run(): Step[]
+
+// composables/useExpressionConvert.ts
+// 中缀 → 后缀 / 前缀；setInput / setTarget / run(): Step[]
+
+// composables/usePolishConvert.ts
+// 后缀 / 前缀 → 中缀；setInput / setTarget / run(): Step[]
+```
+
+### 7.7 useSort — 排序算法
+
+```typescript
+// composables/useSort.ts
+export function useSort() {
+  const state = reactive<SortState>({ bars: [], algorithm: 'bubble', comparisons: 0, swaps: 0 });
+  const currentCode = ref<SortOpType>('init');
+
+  function quickBuild(values: number[]): void { ... }
+  function buildPreset(presetId: string): void { ... }
+  function randomData(count?: number): void { ... }
+  function bubble(): Step[] { ... }
+  function selection(): Step[] { ... }
+  function insertion(): Step[] { ... }
+  function quick(): Step[] { ... }
+  function heap(): Step[] { ... }
+  function run(algorithm: SortAlgorithm): Step[] { ... }
+
+  return { state, currentCode, currentNote, /* 上述方法 */ };
+}
+```
+
+> 生成步骤时用局部数组模拟，`action` 中再修改 reactive state；注意用 `const` 捕获循环下标，避免闭包引用被后续递增改变。
+
 ---
 
 ## 8. 构建与部署
@@ -433,8 +625,8 @@ npm install
 # 启动开发服务器（Vite 默认 http://localhost:5173）
 npm run dev
 
-# 类型检查
-npm run type-check
+# 类型检查 + 构建（vue-tsc -b && vite build）
+npm run build
 ```
 
 ### 8.2 构建
@@ -461,3 +653,6 @@ npm run preview  # 本地预览构建产物
 | 5 | 链表节点位置 | 每次变化重新布局算法计算 | 节点顺序变化后重新排列，简单可靠 |
 | 6 | 速度控制 | 用定时器间隔实现 | 简单直接，不需要 requestAnimationFrame 精确计时 |
 | 7 | 图标 | Lucide Vue Next | 轻量、风格一致、Tree-shakeable |
+| 8 | 二叉树布局 | 中序序号定 x、深度定 y | 无需额外布局库，任意形态不重叠 |
+| 9 | 二叉树建树 | 层序数组（`2i+1 / 2i+2`） | 便于预设与随机生成，代码直观 |
+| 10 | 排序柱状图 | 柱子位置固定，交换 value | 高度过渡更自然，DOM key 稳定 |
