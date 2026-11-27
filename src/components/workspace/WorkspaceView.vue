@@ -5,13 +5,14 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
-import type { StackKind, QueueKind, AppKind } from '@/types';
+import type { StackKind, QueueKind, AppKind, TreeTraversal } from '@/types';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
 import { useSequenceList } from '@/composables/useSequenceList';
 import { useLinkedList } from '@/composables/useLinkedList';
 import { useStack } from '@/composables/useStack';
 import { useQueue } from '@/composables/useQueue';
+import { useTree } from '@/composables/useTree';
 import { useBracketMatch } from '@/composables/useBracketMatch';
 import { useExpressionConvert } from '@/composables/useExpressionConvert';
 import { usePolishConvert } from '@/composables/usePolishConvert';
@@ -19,6 +20,7 @@ import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
 import { LL_PRESET_SCENES } from '@/data/code-snippets-linked-list';
 import { STACK_PRESET_SCENES } from '@/data/code-snippets-stack';
 import { QUEUE_PRESET_SCENES } from '@/data/code-snippets-queue';
+import { TREE_PRESETS } from '@/data/code-snippets-tree';
 import {
   BRACKET_PRESETS,
   CONVERT_PRESETS,
@@ -30,6 +32,7 @@ import SequenceListCanvas from '@/components/canvas/SequenceListCanvas.vue';
 import LinkedListCanvas from '@/components/canvas/LinkedListCanvas.vue';
 import StackCanvas from '@/components/canvas/StackCanvas.vue';
 import QueueCanvas from '@/components/canvas/QueueCanvas.vue';
+import TreeCanvas from '@/components/canvas/TreeCanvas.vue';
 import BracketCanvas from '@/components/canvas/BracketCanvas.vue';
 import ExpressionCanvas from '@/components/canvas/ExpressionCanvas.vue';
 import PolishCanvas from '@/components/canvas/PolishCanvas.vue';
@@ -37,10 +40,11 @@ import CodePanel from '@/components/workspace/CodePanel.vue';
 import OperationPanel from '@/components/workspace/OperationPanel.vue';
 import StackOperationPanel from '@/components/workspace/StackOperationPanel.vue';
 import QueueOperationPanel from '@/components/workspace/QueueOperationPanel.vue';
+import TreeOperationPanel from '@/components/workspace/TreeOperationPanel.vue';
 import ApplicationOperationPanel from '@/components/workspace/ApplicationOperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
 
-type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app';
+type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree';
 
 const props = defineProps<{
   initialTab?: TabKey;
@@ -95,6 +99,7 @@ const queue = useQueue();
 const bracket = useBracketMatch();
 const expr = useExpressionConvert();
 const polish = usePolishConvert();
+const tree = useTree();
 const anim = useAnimation();
 
 // ========== 栈的实现方式 ==========
@@ -162,6 +167,7 @@ const currentState = computed(() => currentList.value.state);
 const activeState = computed(() => {
   if (activeTab.value === 'stack') return stack.state;
   if (activeTab.value === 'queue') return queue.state;
+  if (activeTab.value === 'tree') return tree.state;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.state;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.state;
@@ -172,6 +178,7 @@ const activeState = computed(() => {
 const currentCode = computed(() => {
   if (activeTab.value === 'stack') return stack.currentCode.value;
   if (activeTab.value === 'queue') return queue.currentCode.value;
+  if (activeTab.value === 'tree') return tree.currentCode.value;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.currentCode.value;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentCode.value;
@@ -182,6 +189,7 @@ const currentCode = computed(() => {
 const currentNote = computed(() => {
   if (activeTab.value === 'stack') return stack.currentNote.value;
   if (activeTab.value === 'queue') return queue.currentNote.value;
+  if (activeTab.value === 'tree') return tree.currentNote.value;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.currentNote.value;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentNote.value;
@@ -208,6 +216,7 @@ const tabs = [
   { key: 'stack' as const, label: '栈', title: '栈 · 工作台', subtitle: 'Stack' },
   { key: 'queue' as const, label: '队列', title: '队列 · 工作台', subtitle: 'Queue' },
   { key: 'app' as const, label: '应用', title: '栈的应用 · 工作台', subtitle: 'Stack Applications' },
+  { key: 'tree' as const, label: '二叉树', title: '二叉树 · 工作台', subtitle: 'Binary Tree' },
 ];
 
 const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
@@ -380,6 +389,27 @@ function doAppClear() {
   else polish.clear();
 }
 
+// ========== 二叉树操作 ==========
+function doTraverse(type: TreeTraversal) {
+  anim.reset();
+  playSteps(tree.traverse(type));
+}
+function doTreePreset(presetId: string) {
+  anim.reset();
+  stateSnapshot = null;
+  tree.buildPreset(presetId);
+}
+function doTreeRandom() {
+  anim.reset();
+  stateSnapshot = null;
+  tree.randomTree();
+}
+function doTreeClear() {
+  anim.reset();
+  stateSnapshot = null;
+  tree.clear();
+}
+
 function doPlayPreset(sceneId: string) {
   anim.reset();
 
@@ -452,6 +482,7 @@ watch(
     else if (newTab === 'linked') llList.quickBuild([10, 20, 30, 40, 50]);
     else if (newTab === 'stack') stack.quickBuild([10, 20, 30]);
     else if (newTab === 'queue') queue.quickBuild([10, 20, 30]);
+    else if (newTab === 'tree') tree.quickBuild(TREE_PRESETS[0].values);
     else if (newTab === 'app') {
       if (appKind.value === 'bracket') {
         bracket.setInput(BRACKET_PRESETS[0].input);
@@ -690,6 +721,15 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           @create-random="doStackRandom"
           @play-preset="doPlayPreset"
         />
+        <TreeOperationPanel
+          v-else-if="activeTab === 'tree'"
+          :state="tree.state"
+          :disabled="isBusy"
+          @traverse="doTraverse"
+          @preset="doTreePreset"
+          @random="doTreeRandom"
+          @clear="doTreeClear"
+        />
         <OperationPanel
           v-else
           :state="currentState"
@@ -719,6 +759,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <LinkedListCanvas v-else-if="activeTab === 'linked'" key="ll" :state="llList.state" />
           <StackCanvas v-else-if="activeTab === 'stack'" key="stack" :state="stack.state" />
           <QueueCanvas v-else-if="activeTab === 'queue'" key="queue" :state="queue.state" />
+          <TreeCanvas v-else-if="activeTab === 'tree'" key="tree" :state="tree.state" />
           <BracketCanvas v-else-if="appKind === 'bracket'" key="bracket" :state="bracket.state" />
           <ExpressionCanvas
             v-else-if="appKind === 'postfix' || appKind === 'prefix'"

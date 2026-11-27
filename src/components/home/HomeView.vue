@@ -10,7 +10,7 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app'];
+  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree'];
 }>();
 
 function handleEnter(type: string) {
@@ -19,7 +19,8 @@ function handleEnter(type: string) {
     type === 'linked' ||
     type === 'stack' ||
     type === 'queue' ||
-    type === 'app'
+    type === 'app' ||
+    type === 'tree'
   )
     emit('enter', type);
 }
@@ -158,7 +159,7 @@ function handleEnter(type: string) {
         </div>
 
         <!-- 入口卡片组 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
           <EntryCard
             title="顺序表"
             subtitle="Sequential List"
@@ -192,6 +193,15 @@ function handleEnter(type: string) {
             description="先进先出的线性结构。看清 front 与 rear 指针在循环队列中如何回绕，以及链队列头尾指针的移动。"
             accent-color="amber"
             icon="queue"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="二叉树"
+            subtitle="Binary Tree · 四种遍历"
+            description="链式存储的二叉树。前序、中序、后序与层次遍历逐结点动画，访问顺序实时记录在画布下方。"
+            accent-color="cyan"
+            icon="tree"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />

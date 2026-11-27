@@ -37,9 +37,15 @@ import {
   POSTFIX_TO_INFIX,
   PREFIX_TO_INFIX,
 } from '@/data/code-snippets-app';
+import {
+  TREE_PREORDER,
+  TREE_INORDER,
+  TREE_POSTORDER,
+  TREE_LEVELORDER,
+} from '@/data/code-snippets-tree';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app';
+  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree';
   stackType?: StackKind;
   queueType?: QueueKind;
   appType?: AppKind;
@@ -48,7 +54,8 @@ const props = defineProps<{
     | 'push' | 'pop' | 'peek'
     | 'enqueue' | 'dequeue' | 'getFront'
     | 'bracket' | 'postfix' | 'prefix'
-    | 'postfixToInfix' | 'prefixToInfix';
+    | 'postfixToInfix' | 'prefixToInfix'
+    | 'preorder' | 'inorder' | 'postorder' | 'levelorder';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -84,6 +91,14 @@ const codeData = computed(() => {
       case 'dequeue':  return circ ? QUEUE_SEQ_DEQUEUE : QUEUE_LINK_DEQUEUE;
       case 'getFront': return circ ? QUEUE_SEQ_GETFRONT : QUEUE_LINK_GETFRONT;
       default:         return circ ? QUEUE_SEQ_INIT : QUEUE_LINK_INIT;
+    }
+  }
+  if (props.listType === 'tree') {
+    switch (props.currentCode) {
+      case 'inorder':   return TREE_INORDER;
+      case 'postorder': return TREE_POSTORDER;
+      case 'levelorder': return TREE_LEVELORDER;
+      default:          return TREE_PREORDER;
     }
   }
   const linked = props.listType === 'linked';
@@ -123,6 +138,16 @@ const title = computed(() => {
       getFront: 'GetHead — 取队头',
     };
     return map[props.currentCode] ?? 'Queue';
+  }
+  if (props.listType === 'tree') {
+    const map: Record<string, string> = {
+      init: 'BiTree — 二叉树',
+      preorder: 'PreOrder — 前序遍历',
+      inorder: 'InOrder — 中序遍历',
+      postorder: 'PostOrder — 后序遍历',
+      levelorder: 'LevelOrder — 层次遍历',
+    };
+    return map[props.currentCode] ?? 'BiTree';
   }
   const map: Record<string, string> = {
     init: 'InitList — 初始化',
