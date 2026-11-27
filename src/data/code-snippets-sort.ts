@@ -18,6 +18,18 @@ export const SORT_BUBBLE: CodeSnippet = {
     '  }',                                                // 9
     '}',                                                  // 10
   ],
+  python: [
+    'def bubble_sort(a):',                                         // 1
+    '    for i in range(len(a) - 1):',                              // 2
+    '        for j in range(len(a) - 1 - i):',                      // 3
+    '            if a[j] > a[j + 1]:',                              // 4
+    '                a[j], a[j + 1] = a[j + 1], a[j]',              // 5
+    '            # if 结束',                                         // 6
+    '        # 内层结束',                                            // 7
+    '        # a[n-1-i] 已归位',                                     // 8
+    '    # 外层结束',                                                // 9
+    '    # 函数结束',                                                // 10
+  ],
 };
 
 // ========== 选择排序 ==========
@@ -33,6 +45,18 @@ export const SORT_SELECTION: CodeSnippet = {
     '    // a[i] 已归位',                                  // 8
     '  }',                                                 // 9
     '}',                                                   // 10
+  ],
+  python: [
+    'def selection_sort(a):',                                      // 1
+    '    for i in range(len(a) - 1):',                              // 2
+    '        min_idx = i',                                          // 3
+    '        for j in range(i + 1, len(a)):',                       // 4
+    '            if a[j] < a[min_idx]: min_idx = j',                // 5
+    '        # 内层结束',                                            // 6
+    '        if min_idx != i: a[i], a[min_idx] = a[min_idx], a[i]', // 7
+    '        # a[i] 已归位',                                         // 8
+    '    # 外层结束',                                                // 9
+    '    # 函数结束',                                                // 10
   ],
 };
 
@@ -50,6 +74,19 @@ export const SORT_INSERTION: CodeSnippet = {
     '    a[j + 1] = key;',                                 // 9  放入正确位置
     '  }',                                                 // 10
     '}',                                                   // 11
+  ],
+  python: [
+    'def insertion_sort(a):',                                      // 1
+    '    for i in range(1, len(a)):',                               // 2
+    '        key = a[i]',                                           // 3
+    '        j = i - 1',                                            // 4
+    '        while j >= 0 and a[j] > key:',                         // 5
+    '            a[j + 1] = a[j]',                                  // 6
+    '            j -= 1',                                           // 7
+    '        # while 结束',                                          // 8
+    '        a[j + 1] = key',                                       // 9
+    '    # 外层结束',                                                // 10
+    '    # 函数结束',                                                // 11
   ],
 };
 
@@ -70,6 +107,22 @@ export const SORT_QUICK: CodeSnippet = {
     '  QuickSort(a, low, i - 1);',                         // 12
     '  QuickSort(a, i + 1, high);',                        // 13
     '}',                                                   // 14
+  ],
+  python: [
+    'def quick_sort(a, low, high):',                               // 1
+    '    if low >= high: return',                                   // 2
+    '    pivot = a[high]; i = low',                                 // 3
+    '    for j in range(low, high):',                               // 4
+    '        if a[j] < pivot:',                                     // 5
+    '            a[i], a[j] = a[j], a[i]',                          // 6
+    '            i += 1',                                           // 7
+    '        # if 结束',                                             // 8
+    '    # 遍历结束',                                                // 9
+    '    a[i], a[high] = a[high], a[i]',                            // 10
+    '    # 枢轴已归位',                                              // 11
+    '    quick_sort(a, low, i - 1)',                                // 12
+    '    quick_sort(a, i + 1, high)',                               // 13
+    '    # 函数结束',                                                // 14
   ],
 };
 
@@ -94,6 +147,26 @@ export const SORT_HEAP: CodeSnippet = {
     '    SiftDown(a, 0, i);',                              // 16 恢复大根堆
     '  }',                                                 // 17
     '}',                                                   // 18
+  ],
+  python: [
+    'def sift_down(a, i, n):',                                     // 1
+    '    while 2 * i + 1 < n:',                                     // 2
+    '        child = 2 * i + 1',                                    // 3
+    '        if child + 1 < n and a[child + 1] > a[child]:',        // 4
+    '            child += 1',                                       // 5
+    '        if a[i] >= a[child]: break',                           // 6
+    '        a[i], a[child] = a[child], a[i]',                      // 7
+    '        i = child',                                            // 8
+    '    # while 结束',                                              // 9
+    '    # sift_down 结束',                                          // 10
+    '',                                                             // 11
+    'def heap_sort(a):',                                            // 12
+    '    for i in range(len(a) // 2 - 1, -1, -1): sift_down(a, i, len(a))', // 13
+    '    for i in range(len(a) - 1, 0, -1):',                       // 14
+    '        a[0], a[i] = a[i], a[0]',                              // 15
+    '        sift_down(a, 0, i)',                                   // 16
+    '    # 外层结束',                                                // 17
+    '    # 函数结束',                                                // 18
   ],
 };
 

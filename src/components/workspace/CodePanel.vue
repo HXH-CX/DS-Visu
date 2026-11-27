@@ -30,6 +30,7 @@ import {
   QUEUE_LINK_GETFRONT,
 } from '@/data/code-snippets-queue';
 import { useTheme } from '@/composables/useTheme';
+import { useCodeLanguage } from '@/composables/useCodeLanguage';
 import {
   BRACKET_MATCH,
   INFIX_TO_POSTFIX,
@@ -85,6 +86,12 @@ const props = defineProps<{
 }>();
 
 const { theme } = useTheme();
+const { language, setLanguage } = useCodeLanguage();
+
+const languageOptions = [
+  { value: 'c', label: 'C' },
+  { value: 'python', label: 'Python' },
+] as const;
 
 const scrollContainer = ref<HTMLDivElement | null>(null);
 
@@ -158,6 +165,13 @@ const codeData = computed(() => {
     case 'update': return SEQ_UPDATE;
     default:       return linked ? LL_INIT : SEQ_INIT;
   }
+});
+
+const displayLines = computed(() => {
+  if (language.value === 'python' && codeData.value.python) {
+    return codeData.value.python;
+  }
+  return codeData.value.lines;
 });
 
 const title = computed(() => {
@@ -285,18 +299,28 @@ watch(highlightLine, async () => {
           {{ title }}
         </span>
       </div>
-      <span
-        class="text-xs font-mono"
-        :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
+      <div
+        class="flex items-center gap-1 rounded-md p-0.5"
+        :class="theme === 'dark' ? 'bg-slate-700/60' : 'bg-slate-200/70'"
       >
-        C 伪代码
-      </span>
+        <button
+          v-for="opt in languageOptions"
+          :key="opt.value"
+          class="px-2 py-0.5 text-xs font-mono rounded transition-colors"
+          :class="language === opt.value
+            ? (theme === 'dark' ? 'bg-blue-500/80 text-white' : 'bg-blue-500 text-white')
+            : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
+          @click="setLanguage(opt.value)"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
     </div>
 
     <!-- 代码区 -->
     <div ref="scrollContainer" class="flex-1 overflow-auto font-mono text-sm leading-7 p-3">
       <div
-        v-for="(line, idx) in codeData.lines"
+        v-for="(line, idx) in displayLines"
         :key="idx"
         :data-line-active="highlightLine === idx + 1"
         class="relative flex items-start rounded transition-all duration-200"

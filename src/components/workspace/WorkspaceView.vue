@@ -4,7 +4,7 @@
  * 支持顺序表 / 链表 / 栈 Tab 切换
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
-import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
+import { ArrowLeft, Sun, Moon, Star, FileText, X } from 'lucide-vue-next';
 import type {
   StackKind,
   QueueKind,
@@ -25,6 +25,7 @@ import { useTree } from '@/composables/useTree';
 import { useSort } from '@/composables/useSort';
 import { useGraph } from '@/composables/useGraph';
 import { useSearch } from '@/composables/useSearch';
+import { useStudyTools } from '@/composables/useStudyTools';
 import { useBracketMatch } from '@/composables/useBracketMatch';
 import { useExpressionConvert } from '@/composables/useExpressionConvert';
 import { usePolishConvert } from '@/composables/usePolishConvert';
@@ -74,6 +75,9 @@ const props = defineProps<{
 const emit = defineEmits<{ back: [] }>();
 
 const { theme, toggle } = useTheme();
+const { notes, isBookmarked, toggleBookmark } = useStudyTools();
+const showNotes = ref(false);
+const isFav = computed(() => isBookmarked(activeTab.value));
 
 // ========== Tab 状态 ==========
 const activeTab = ref<TabKey>(props.initialTab ?? 'sequence');
@@ -642,12 +646,12 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
   >
     <!-- ========== 顶部 ========== -->
     <header
-      class="px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 border-b transition-colors"
+      class="px-3 sm:px-6 py-3 sm:py-4 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 border-b transition-colors"
       :class="theme === 'dark'
         ? 'border-slate-800 bg-slate-950/50 backdrop-blur'
         : 'border-slate-200 bg-white/70 backdrop-blur'"
     >
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-4 min-w-0">
         <!-- 返回 -->
         <button
           class="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:scale-105"
@@ -662,13 +666,13 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
 
         <!-- Tab 切换 -->
         <div
-          class="flex rounded-lg p-1 border"
+          class="flex rounded-lg p-1 border max-w-full overflow-x-auto"
           :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
         >
           <button
             v-for="tab in tabs"
             :key="tab.key"
-            class="px-4 py-1.5 rounded-md text-sm font-semibold transition-all"
+            class="px-4 py-1.5 rounded-md text-sm font-semibold transition-all shrink-0"
             :class="activeTab === tab.key
               ? 'bg-gradient-to-r from-blue-500 to-violet-500 text-white shadow-md'
               : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
@@ -691,9 +695,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
       </div>
 
       <!-- 链表类型二级选择器（只在链表 Tab 时显示） -->
-      <div v-if="activeTab === 'linked'" class="hidden md:flex items-center gap-2">
+      <div v-if="activeTab === 'linked'" class="order-last w-full md:order-none md:w-auto flex items-center gap-2">
         <div
-          class="flex rounded-lg p-1 border"
+          class="flex rounded-lg p-1 border max-w-full overflow-x-auto"
           :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
         >
           <button
@@ -712,9 +716,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
       </div>
 
       <!-- 栈实现方式选择器（只在栈 Tab 时显示） -->
-      <div v-else-if="activeTab === 'stack'" class="hidden md:flex items-center gap-2">
+      <div v-else-if="activeTab === 'stack'" class="order-last w-full md:order-none md:w-auto flex items-center gap-2">
         <div
-          class="flex rounded-lg p-1 border"
+          class="flex rounded-lg p-1 border max-w-full overflow-x-auto"
           :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
         >
           <button
@@ -733,9 +737,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
       </div>
 
       <!-- 队列实现方式选择器（只在队列 Tab 时显示） -->
-      <div v-else-if="activeTab === 'queue'" class="hidden md:flex items-center gap-2">
+      <div v-else-if="activeTab === 'queue'" class="order-last w-full md:order-none md:w-auto flex items-center gap-2">
         <div
-          class="flex rounded-lg p-1 border"
+          class="flex rounded-lg p-1 border max-w-full overflow-x-auto"
           :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
         >
           <button
@@ -754,9 +758,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
       </div>
 
       <!-- 应用子类型选择器（只在应用 Tab 时显示） -->
-      <div v-else-if="activeTab === 'app'" class="hidden md:flex items-center gap-2">
+      <div v-else-if="activeTab === 'app'" class="order-last w-full md:order-none md:w-auto flex items-center gap-2">
         <div
-          class="flex rounded-lg p-1 border"
+          class="flex rounded-lg p-1 border max-w-full overflow-x-auto"
           :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
         >
           <button
@@ -786,6 +790,36 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
 
         <button
           class="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+          :class="isFav
+            ? (theme === 'dark'
+              ? 'bg-amber-500/20 text-amber-300 hover:text-amber-200'
+              : 'bg-amber-50 text-amber-500 hover:text-amber-600')
+            : (theme === 'dark'
+              ? 'bg-slate-800 text-slate-400 hover:text-slate-200'
+              : 'bg-slate-100 text-slate-500 hover:text-slate-700')"
+          :title="isFav ? '取消收藏当前模块' : '收藏当前模块'"
+          @click="toggleBookmark(activeTab)"
+        >
+          <Star class="w-4 h-4" :fill="isFav ? 'currentColor' : 'none'" />
+        </button>
+
+        <button
+          class="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:scale-110"
+          :class="showNotes
+            ? (theme === 'dark'
+              ? 'bg-sky-500/20 text-sky-300'
+              : 'bg-sky-50 text-sky-600')
+            : (theme === 'dark'
+              ? 'bg-slate-800 text-slate-400 hover:text-slate-200'
+              : 'bg-slate-100 text-slate-500 hover:text-slate-700')"
+          title="学习笔记"
+          @click="showNotes = true"
+        >
+          <FileText class="w-4 h-4" />
+        </button>
+
+        <button
+          class="w-9 h-9 rounded-lg flex items-center justify-center transition-all hover:scale-110"
           :class="theme === 'dark'
             ? 'bg-slate-800 text-amber-300 hover:text-amber-200'
             : 'bg-slate-100 text-indigo-600 hover:text-indigo-500'"
@@ -796,6 +830,52 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         </button>
       </div>
     </header>
+
+    <!-- ========== 学习笔记抽屉 ========== -->
+    <div v-if="showNotes" class="fixed inset-0 z-50 flex justify-end">
+      <div class="absolute inset-0 bg-black/40" @click="showNotes = false" />
+      <aside
+        class="relative w-full sm:w-96 h-full flex flex-col border-l shadow-2xl transition-colors"
+        :class="theme === 'dark' ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'"
+      >
+        <div
+          class="px-4 py-3 border-b flex items-start justify-between gap-3"
+          :class="theme === 'dark' ? 'border-slate-700' : 'border-slate-200'"
+        >
+          <div>
+            <div class="font-bold text-sm" :class="theme === 'dark' ? 'text-white' : 'text-slate-800'">
+              学习笔记
+            </div>
+            <div class="text-xs mt-0.5" :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'">
+              {{ currentTitle }}
+            </div>
+          </div>
+          <button
+            class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+            :class="theme === 'dark'
+              ? 'bg-slate-800 text-slate-400 hover:text-slate-200'
+              : 'bg-slate-100 text-slate-500 hover:text-slate-700'"
+            @click="showNotes = false"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <textarea
+          v-model="notes[activeTab]"
+          class="flex-1 w-full resize-none p-4 text-sm leading-6 outline-none bg-transparent"
+          :class="theme === 'dark' ? 'text-slate-200 placeholder-slate-600' : 'text-slate-700 placeholder-slate-400'"
+          placeholder="记录公式、易错点、复杂度对比……内容会自动保存在本地浏览器。"
+        />
+
+        <div
+          class="px-4 py-2 text-xs border-t"
+          :class="theme === 'dark' ? 'border-slate-700 text-slate-500' : 'border-slate-200 text-slate-400'"
+        >
+          自动保存 · 每个模块独立一份笔记
+        </div>
+      </aside>
+    </div>
 
     <!-- ========== 主内容 ========== -->
     <main class="flex-1 flex flex-col lg:flex-row gap-3 md:gap-4 p-3 md:p-6 overflow-auto lg:overflow-hidden">

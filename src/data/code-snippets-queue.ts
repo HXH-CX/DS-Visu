@@ -14,6 +14,14 @@ export const QUEUE_SEQ_ENQUEUE: CodeSnippet = {
     '  return OK;',                                            // 5
     '}',                                                       // 6
   ],
+  python: [
+    'def en_queue(Q, e):',                                         // 1
+    '    if (Q.rear + 1) % MAXSIZE == Q.front: return ERROR',       // 2
+    '    Q.data[Q.rear] = e',                                        // 3
+    '    Q.rear = (Q.rear + 1) % MAXSIZE',                           // 4
+    '    return OK',                                                 // 5
+    '    # 函数结束',                                                // 6
+  ],
 };
 
 export const QUEUE_SEQ_DEQUEUE: CodeSnippet = {
@@ -25,6 +33,14 @@ export const QUEUE_SEQ_DEQUEUE: CodeSnippet = {
     '  return OK;',                                   // 5
     '}',                                              // 6
   ],
+  python: [
+    'def de_queue(Q):',                                            // 1
+    '    if Q.front == Q.rear: return ERROR',                       // 2
+    '    e = Q.data[Q.front]',                                       // 3
+    '    Q.front = (Q.front + 1) % MAXSIZE',                         // 4
+    '    return OK, e',                                              // 5
+    '    # 函数结束',                                                // 6
+  ],
 };
 
 export const QUEUE_SEQ_GETFRONT: CodeSnippet = {
@@ -35,6 +51,13 @@ export const QUEUE_SEQ_GETFRONT: CodeSnippet = {
     '  return OK;',                                   // 4
     '}',                                              // 5
   ],
+  python: [
+    'def get_head(Q):',                                            // 1
+    '    if Q.front == Q.rear: return ERROR',                       // 2
+    '    e = Q.data[Q.front]',                                       // 3
+    '    return OK, e',                                              // 4
+    '    # 函数结束',                                                // 5
+  ],
 };
 
 export const QUEUE_SEQ_INIT: CodeSnippet = {
@@ -43,6 +66,12 @@ export const QUEUE_SEQ_INIT: CodeSnippet = {
     '  Q.front = Q.rear = 0;',           // 2  置空队列
     '  return OK;',                       // 3
     '}',                                  // 4
+  ],
+  python: [
+    'def init_queue(Q):',                                          // 1
+    '    Q.front = Q.rear = 0',                                      // 2
+    '    return OK',                                                 // 3
+    '    # 函数结束',                                                // 4
   ],
 };
 
@@ -59,6 +88,17 @@ export const QUEUE_LINK_ENQUEUE: CodeSnippet = {
     '  return OK;',                                               // 8
     '}',                                                          // 9
   ],
+  python: [
+    'def en_queue(Q, e):',                                         // 1
+    '    p = QueueNode()',                                           // 2
+    '    if p is None: return OVERFLOW',                             // 3
+    '    p.data = e; p.next = None',                                 // 4
+    '    if Q.front is None: Q.front = p',                           // 5
+    '    else: Q.rear.next = p',                                     // 6
+    '    Q.rear = p',                                                // 7
+    '    return OK',                                                 // 8
+    '    # 函数结束',                                                // 9
+  ],
 };
 
 export const QUEUE_LINK_DEQUEUE: CodeSnippet = {
@@ -73,6 +113,17 @@ export const QUEUE_LINK_DEQUEUE: CodeSnippet = {
     '  return OK;',                                      // 8
     '}',                                                 // 9
   ],
+  python: [
+    'def de_queue(Q):',                                            // 1
+    '    if Q.front is None: return ERROR',                         // 2
+    '    p = Q.front',                                               // 3
+    '    e = p.data',                                                // 4
+    '    Q.front = p.next',                                          // 5
+    '    if Q.front is None: Q.rear = None',                         // 6
+    '    del p',                                                     // 7
+    '    return OK, e',                                              // 8
+    '    # 函数结束',                                                // 9
+  ],
 };
 
 export const QUEUE_LINK_GETFRONT: CodeSnippet = {
@@ -83,6 +134,13 @@ export const QUEUE_LINK_GETFRONT: CodeSnippet = {
     '  return OK;',                                    // 4
     '}',                                               // 5
   ],
+  python: [
+    'def get_head(Q):',                                            // 1
+    '    if Q.front is None: return ERROR',                         // 2
+    '    e = Q.front.data',                                          // 3
+    '    return OK, e',                                              // 4
+    '    # 函数结束',                                                // 5
+  ],
 };
 
 export const QUEUE_LINK_INIT: CodeSnippet = {
@@ -91,6 +149,12 @@ export const QUEUE_LINK_INIT: CodeSnippet = {
     '  Q.front = Q.rear = NULL;',         // 2  置空队列
     '  return OK;',                        // 3
     '}',                                   // 4
+  ],
+  python: [
+    'def init_queue():',                                           // 1
+    '    Q.front = Q.rear = None',                                   // 2
+    '    return OK',                                                 // 3
+    '    # 函数结束',                                                // 4
   ],
 };
 

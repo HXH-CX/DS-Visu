@@ -1,6 +1,6 @@
 # 技术设计文档 (Tech Design) — DS-Visu
 
-> **版本**: v2.3  
+> **版本**: v2.4  
 > **日期**: 2026-11-27  
 > **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序 / 图 / 查找）
 
@@ -64,10 +64,12 @@ ds-visu/
     │   ├── useSort.ts            # 5 种排序算法
     │   ├── useGraph.ts           # 无向带权图 DFS / BFS / Prim / Kruskal / Dijkstra
     │   ├── useSearch.ts          # 顺序 / 二分 / BST / 哈希查找
+    │   ├── useStudyTools.ts      # 书签 / 学习笔记（localStorage）
     │   ├── useBracketMatch.ts    # 括号匹配
     │   ├── useExpressionConvert.ts # 中缀 → 后缀 / 前缀
     │   ├── usePolishConvert.ts   # 后缀 / 前缀 → 中缀
     │   ├── useAnimation.ts       # 动画播放控制（播放/暂停/单步/速度）
+    │   ├── useCodeLanguage.ts    # C / Python 伪代码语言切换（localStorage）
     │   └── useTheme.ts           # 深浅主题切换
     │
     ├── data/                     # 静态数据
@@ -244,21 +246,17 @@ export interface Step {
 }
 ```
 
-### 4.4 C 语言伪代码片段
+### 4.4 C / Python 伪代码片段
 
 ```typescript
 // data/code-snippets.ts
-
 export interface CodeSnippet {
-  // 顺序表 - 插入操作伪代码（带行号）
-  sequenceListInsert: {
-    lines: string[];   // ["1. Status ListInsert(SqList &L, int i, ElemType e) {", ...]
-    // 每行对应的说明
-    annotations: Record<number, string>;
-  };
-  // ... 其他操作类似
+  lines: string[];    // C 伪代码，行号从 1 开始，与 Step.codeLine 对应
+  python?: string[];  // Python 版本，行数必须与 lines 严格一致
 }
 ```
+
+> 两种语言共用同一套 `Step.codeLine`，因此 `python` 数组必须与 `lines` 等长；C 中纯 `}` 行在 Python 侧用注释或空行占位，保证高亮行号不偏移。
 
 ### 4.5 其他结构（栈 / 队列 / 二叉树）
 
@@ -788,6 +786,45 @@ export function useSearch() {
 ```
 
 > 二分查找要求升序，切换方法时自动排序；BST 按插入顺序建树，可形成平衡树或斜树；哈希表固定 7 个桶，冲突用链地址法。
+
+### 7.10 useStudyTools — 书签与笔记
+
+```typescript
+// composables/useStudyTools.ts
+export function useStudyTools() {
+  // 模块级单例：bookmarks / notes 在首页与工作台之间共享
+  const bookmarks = ref<StudyTabKey[]>(loadBookmarks());
+  const notes = reactive<Record<StudyTabKey, string>>(loadNotes());
+
+  // 模块级 watch，不随组件卸载销毁，保证 localStorage 持续写入
+  watch(bookmarks, save, { deep: true });
+  watch(notes, save, { deep: true });
+
+  function isBookmarked(tab: string): boolean { ... }
+  function toggleBookmark(tab: string): void { ... }
+
+  return { bookmarks, notes, isBookmarked, toggleBookmark };
+}
+```
+
+> 笔记通过 `v-model="notes[activeTab]"` 直接写入 reactive 对象；书签按模块 Tab 存储，首页读取同一份单例渲染「我的收藏」。localStorage 键为 `ds-visu-bookmarks` 与 `ds-visu-notes`。
+
+### 7.11 useCodeLanguage — 伪代码语言切换
+
+```typescript
+// composables/useCodeLanguage.ts
+export type CodeLanguage = 'c' | 'python';
+
+const language = ref<CodeLanguage>(load());
+watch(language, (v) => localStorage.setItem('ds-visu-code-lang', v));
+
+export function useCodeLanguage() {
+  function setLanguage(lang: CodeLanguage): void { language.value = lang; }
+  return { language, setLanguage };
+}
+```
+
+> CodePanel 的 `codeData` 仍返回 C 片段；`displayLines` 在语言为 Python 且 `snippet.python` 存在时改用 Python 数组，否则回退 C。两种语言行号一一对应，`Step.codeLine` 无需改动即可同步高亮。localStorage 键为 `ds-visu-code-lang`。
 
 ---
 

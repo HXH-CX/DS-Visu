@@ -14,6 +14,14 @@ export const TREE_PREORDER: CodeSnippet = {
     '  PreOrder(T->rchild);',              // 5  递归遍历右子树
     '}',                                   // 6
   ],
+  python: [
+    'def pre_order(T):',                                           // 1
+    '    if T is None: return',                                     // 2
+    '    visit(T)',                                                  // 3
+    '    pre_order(T.lchild)',                                       // 4
+    '    pre_order(T.rchild)',                                       // 5
+    '    # 函数结束',                                                // 6
+  ],
 };
 
 // ========== 中序遍历：左 → 根 → 右 ==========
@@ -26,6 +34,14 @@ export const TREE_INORDER: CodeSnippet = {
     '  InOrder(T->rchild);',               // 5  递归遍历右子树
     '}',                                   // 6
   ],
+  python: [
+    'def in_order(T):',                                            // 1
+    '    if T is None: return',                                     // 2
+    '    in_order(T.lchild)',                                        // 3
+    '    visit(T)',                                                  // 4
+    '    in_order(T.rchild)',                                        // 5
+    '    # 函数结束',                                                // 6
+  ],
 };
 
 // ========== 后序遍历：左 → 右 → 根 ==========
@@ -37,6 +53,14 @@ export const TREE_POSTORDER: CodeSnippet = {
     '  PostOrder(T->rchild);',              // 4  递归遍历右子树
     '  visit(T);',                           // 5  访问根结点
     '}',                                     // 6
+  ],
+  python: [
+    'def post_order(T):',                                          // 1
+    '    if T is None: return',                                     // 2
+    '    post_order(T.lchild)',                                      // 3
+    '    post_order(T.rchild)',                                      // 4
+    '    visit(T)',                                                  // 5
+    '    # 函数结束',                                                // 6
   ],
 };
 
@@ -53,6 +77,18 @@ export const TREE_LEVELORDER: CodeSnippet = {
     '    if (p->rchild) EnQueue(Q, p->rchild);',           // 8  右孩子入队
     '  }',                                                 // 9
     '}',                                                   // 10
+  ],
+  python: [
+    'def level_order(T):',                                         // 1
+    '    Q = []                       # 辅助队列',                 // 2
+    '    if T: Q.append(T)',                                        // 3
+    '    while Q:',                                                 // 4
+    '        p = Q.pop(0)',                                          // 5
+    '        visit(p)',                                              // 6
+    '        if p.lchild: Q.append(p.lchild)',                       // 7
+    '        if p.rchild: Q.append(p.rchild)',                       // 8
+    '    # 队列空则结束',                                            // 9
+    '    # 函数结束',                                                // 10
   ],
 };
 

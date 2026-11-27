@@ -15,6 +15,15 @@ export const SEARCH_SEQUENTIAL: CodeSnippet = {
     '  return -1;',                                     // 6  查找失败
     '}',                                                // 7
   ],
+  python: [
+    'def seq_search(a, key):',                                     // 1
+    '    for i in range(len(a)):',                                   // 2
+    '        if a[i] == key:',                                       // 3
+    '            return i',                                          // 4
+    '    # 遍历结束',                                                // 5
+    '    return -1',                                                 // 6
+    '    # 函数结束',                                                // 7
+  ],
 };
 
 // ========== 二分查找（有序表） ==========
@@ -31,6 +40,18 @@ export const SEARCH_BINARY: CodeSnippet = {
     '  return -1;',                                      // 9  查找失败
     '}',                                                 // 10
   ],
+  python: [
+    'def binary_search(a, key):',                                  // 1
+    '    low = 0; high = len(a) - 1',                                // 2
+    '    while low <= high:',                                        // 3
+    '        mid = (low + high) // 2',                               // 4
+    '        if a[mid] == key: return mid',                          // 5
+    '        elif a[mid] < key: low = mid + 1',                      // 6
+    '        else: high = mid - 1',                                  // 7
+    '    # 区间为空则结束',                                          // 8
+    '    return -1',                                                 // 9
+    '    # 函数结束',                                                // 10
+  ],
 };
 
 // ========== 二叉搜索树查找 ==========
@@ -45,6 +66,17 @@ export const BST_SEARCH: CodeSnippet = {
     '  }',                                               // 7
     '  return NULL;',                                    // 8  查找失败
     '}',                                                 // 9
+  ],
+  python: [
+    'def bst_search(T, key):',                                     // 1
+    '    while T is not None:',                                     // 2
+    '        if key == T.data:',                                    // 3
+    '            return T',                                          // 4
+    '        elif key < T.data: T = T.lchild',                       // 5
+    '        else: T = T.rchild',                                    // 6
+    '    # 遍历结束',                                                // 7
+    '    return None',                                               // 8
+    '    # 函数结束',                                                // 9
   ],
 };
 
@@ -61,6 +93,18 @@ export const HASH_SEARCH: CodeSnippet = {
     '  }',                                               // 8
     '  return NULL;',                                    // 9  查找失败
     '}',                                                 // 10
+  ],
+  python: [
+    'def hash_search(H, key):',                                    // 1
+    '    r = key % H.size',                                          // 2
+    '    p = H.buckets[r].first',                                    // 3
+    '    while p is not None:',                                      // 4
+    '        if p.key == key:',                                      // 5
+    '            return p',                                          // 6
+    '        p = p.next',                                            // 7
+    '    # 遍历结束',                                                // 8
+    '    return None',                                               // 9
+    '    # 函数结束',                                                // 10
   ],
 };
 

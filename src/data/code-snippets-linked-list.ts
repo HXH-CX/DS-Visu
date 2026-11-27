@@ -4,6 +4,8 @@
 
 export interface CodeSnippet {
   lines: string[];
+  /** Python 版本：行数与 lines 严格保持一致，便于复用 Step.codeLine 高亮 */
+  python?: string[];
 }
 
 // ========== 链表初始化（带头结点） ==========
@@ -15,6 +17,14 @@ export const LL_INIT: CodeSnippet = {
     '  L->next = NULL;',                                              // 4  头结点 next 置空
     '  return OK;',                                                   // 5
     '}',                                                              // 6
+  ],
+  python: [
+    'def init_list():',                                             // 1
+    '    L = LNode()                    # 分配头结点',              // 2
+    '    if L is None: return OVERFLOW',                             // 3
+    '    L.next = None',                                             // 4
+    '    return OK',                                                 // 5
+    '    # 函数结束',                                                // 6
   ],
 };
 
@@ -35,6 +45,20 @@ export const LL_INSERT: CodeSnippet = {
     '  return OK;',                                                   // 11
     '}',                                                              // 12
   ],
+  python: [
+    'def list_insert(L, i, e):',                                   // 1
+    '    p = L; j = 0',                                             // 2
+    '    while p and j < i - 1:',                                   // 3
+    '        p = p.next; j += 1',                                   // 4
+    '    # 寻找前驱结束',                                           // 5
+    '    if p is None or j > i - 1: return ERROR',                   // 6
+    '    s = LNode()',                                              // 7
+    '    s.data = e',                                               // 8
+    '    s.next = p.next',                                          // 9
+    '    p.next = s',                                               // 10
+    '    return OK',                                                // 11
+    '    # 函数结束',                                               // 12
+  ],
 };
 
 // ========== 链表删除（带头结点） ==========
@@ -53,6 +77,20 @@ export const LL_REMOVE: CodeSnippet = {
     '  return OK;',                                                   // 11
     '}',                                                              // 12
   ],
+  python: [
+    'def list_delete(L, i):',                                     // 1
+    '    p = L; j = 0',                                            // 2
+    '    while p.next and j < i - 1:',                             // 3
+    '        p = p.next; j += 1',                                  // 4
+    '    # 寻找前驱结束',                                          // 5
+    '    if p.next is None or j > i - 1: return ERROR',            // 6
+    '    q = p.next',                                              // 7
+    '    p.next = q.next',                                         // 8
+    '    e = q.data',                                              // 9
+    '    del q',                                                   // 10
+    '    return OK, e',                                            // 11
+    '    # 函数结束',                                              // 12
+  ],
 };
 
 // ========== 链表查找 ==========
@@ -65,6 +103,15 @@ export const LL_FIND: CodeSnippet = {
     '  }',                                                            // 5
     '  return p;',                                                     // 6  返回指针（或 NULL）
     '}',                                                              // 7
+  ],
+  python: [
+    'def locate_elem(L, e):',                                     // 1
+    '    p = L.next',                                             // 2
+    '    while p and p.data != e:',                               // 3
+    '        p = p.next',                                         // 4
+    '    # 遍历结束',                                             // 5
+    '    return p',                                               // 6
+    '    # 函数结束',                                             // 7
   ],
 };
 

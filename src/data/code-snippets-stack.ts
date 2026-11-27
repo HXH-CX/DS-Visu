@@ -14,6 +14,14 @@ export const STACK_SEQ_PUSH: CodeSnippet = {
     '  return OK;',                                    // 5
     '}',                                               // 6
   ],
+  python: [
+    'def push(S, e):',                                             // 1
+    '    if S.top == MAXSIZE - 1: return OVERFLOW',                 // 2
+    '    S.top += 1',                                               // 3
+    '    S.data[S.top] = e',                                        // 4
+    '    return OK',                                                // 5
+    '    # 函数结束',                                               // 6
+  ],
 };
 
 export const STACK_SEQ_POP: CodeSnippet = {
@@ -25,6 +33,14 @@ export const STACK_SEQ_POP: CodeSnippet = {
     '  return OK;',                                    // 5
     '}',                                               // 6
   ],
+  python: [
+    'def pop(S):',                                                 // 1
+    '    if S.top == -1: return ERROR',                             // 2
+    '    e = S.data[S.top]',                                        // 3
+    '    S.top -= 1',                                               // 4
+    '    return OK, e',                                             // 5
+    '    # 函数结束',                                               // 6
+  ],
 };
 
 export const STACK_SEQ_PEEK: CodeSnippet = {
@@ -35,6 +51,13 @@ export const STACK_SEQ_PEEK: CodeSnippet = {
     '  return OK;',                                    // 4
     '}',                                               // 5
   ],
+  python: [
+    'def get_top(S):',                                             // 1
+    '    if S.top == -1: return ERROR',                             // 2
+    '    e = S.data[S.top]',                                        // 3
+    '    return OK, e',                                             // 4
+    '    # 函数结束',                                               // 5
+  ],
 };
 
 export const STACK_SEQ_INIT: CodeSnippet = {
@@ -43,6 +66,12 @@ export const STACK_SEQ_INIT: CodeSnippet = {
     '  S.top = -1;',                                   // 2  置空栈
     '  return OK;',                                    // 3
     '}',                                               // 4
+  ],
+  python: [
+    'def init_stack(S):',                                          // 1
+    '    S.top = -1',                                               // 2
+    '    return OK',                                                // 3
+    '    # 函数结束',                                               // 4
   ],
 };
 
@@ -58,6 +87,16 @@ export const STACK_LINK_PUSH: CodeSnippet = {
     '  return OK;',                                                // 7
     '}',                                                           // 8
   ],
+  python: [
+    'def push(S, e):',                                             // 1
+    '    s = StackNode()',                                          // 2
+    '    if s is None: return OVERFLOW',                            // 3
+    '    s.data = e',                                               // 4
+    '    s.next = S',                                               // 5
+    '    S = s',                                                    // 6
+    '    return OK',                                                // 7
+    '    # 函数结束',                                               // 8
+  ],
 };
 
 export const STACK_LINK_POP: CodeSnippet = {
@@ -71,6 +110,16 @@ export const STACK_LINK_POP: CodeSnippet = {
     '  return OK;',                                    // 7
     '}',                                               // 8
   ],
+  python: [
+    'def pop(S):',                                                 // 1
+    '    if S is None: return ERROR',                               // 2
+    '    e = S.data',                                               // 3
+    '    p = S',                                                    // 4
+    '    S = S.next',                                               // 5
+    '    del p',                                                    // 6
+    '    return OK, e',                                             // 7
+    '    # 函数结束',                                               // 8
+  ],
 };
 
 export const STACK_LINK_PEEK: CodeSnippet = {
@@ -81,6 +130,13 @@ export const STACK_LINK_PEEK: CodeSnippet = {
     '  return OK;',                                    // 4
     '}',                                               // 5
   ],
+  python: [
+    'def get_top(S):',                                             // 1
+    '    if S is None: return ERROR',                               // 2
+    '    e = S.data',                                               // 3
+    '    return OK, e',                                             // 4
+    '    # 函数结束',                                               // 5
+  ],
 };
 
 export const STACK_LINK_INIT: CodeSnippet = {
@@ -89,6 +145,12 @@ export const STACK_LINK_INIT: CodeSnippet = {
     '  S = NULL;',                                     // 2  置空栈
     '  return OK;',                                    // 3
     '}',                                               // 4
+  ],
+  python: [
+    'def init_stack():',                                           // 1
+    '    S = None',                                                 // 2
+    '    return OK',                                                // 3
+    '    # 函数结束',                                               // 4
   ],
 };
 

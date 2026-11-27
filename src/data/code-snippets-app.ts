@@ -21,6 +21,21 @@ export const BRACKET_MATCH: CodeSnippet = {
     '  return StackEmpty(S);', // 12  栈空则完全匹配
     '}', // 13
   ],
+  python: [
+    'def bracket_match(s):',                                       // 1
+    '    S = []                       # 初始化空栈',               // 2
+    '    for c in s:',                                             // 3
+    '        if c in "([{":',                                      // 4
+    '            S.append(c)',                                     // 5
+    '        elif c in ")]}":',                                    // 6
+    '            if not S: return False',                          // 7
+    '            e = S.pop()',                                     // 8
+    '            if not match(e, c): return False',                // 9
+    '        # 分支结束',                                          // 10
+    '    # 遍历结束',                                              // 11
+    '    return not S',                                            // 12
+    '    # 函数结束',                                              // 13
+  ],
 };
 
 // ==================== 中缀 → 后缀 ====================
@@ -46,6 +61,28 @@ export const INFIX_TO_POSTFIX: CodeSnippet = {
     '  while (!StackEmpty(S)) out[k++] = Pop(S);', // 18  弹出剩余运算符
     "  out[k] = '\\0';", // 19
     '}', // 20
+  ],
+  python: [
+    'def infix_to_postfix(s):',                                    // 1
+    '    S = []                       # 运算符栈',                 // 2
+    '    out = []; k = 0',                                         // 3
+    '    for c in s:',                                             // 4
+    '        # c = s[i]',                                          // 5
+    '        if is_operand(c): out.append(c)',                     // 6
+    '        elif c == "(": S.append(c)',                          // 7
+    '        elif c == ")":',                                      // 8
+    '            while S[-1] != "(": out.append(S.pop())',         // 9
+    '            S.pop()',                                         // 10
+    '        else:',                                               // 11
+    '            while S and S[-1] != "(" and priority(S[-1]) >= priority(c):', // 12
+    '                # 比较优先级',                                // 13
+    '                out.append(S.pop())',                         // 14
+    '            S.append(c)',                                     // 15
+    '        # 分支结束',                                          // 16
+    '    # 遍历结束',                                              // 17
+    '    while S: out.append(S.pop())',                            // 18
+    '    return "".join(out)',                                     // 19
+    '    # 函数结束',                                              // 20
   ],
 };
 
@@ -73,6 +110,28 @@ export const INFIX_TO_PREFIX: CodeSnippet = {
     '  Reverse(out, k);', // 19  反转得到前缀
     '}', // 20
   ],
+  python: [
+    'def infix_to_prefix(s):',                                     // 1
+    '    S = []                       # 运算符栈',                 // 2
+    '    out = []; k = 0',                                         // 3
+    '    for c in reversed(s):',                                   // 4
+    '        # c = s[i]',                                          // 5
+    '        if is_operand(c): out.append(c)',                     // 6
+    '        elif c == ")": S.append(c)',                          // 7
+    '        elif c == "(":',                                      // 8
+    '            while S[-1] != ")": out.append(S.pop())',         // 9
+    '            S.pop()',                                         // 10
+    '        else:',                                               // 11
+    '            while S and S[-1] != ")" and priority(S[-1]) > priority(c):', // 12
+    '                # 比较优先级',                                // 13
+    '                out.append(S.pop())',                         // 14
+    '            S.append(c)',                                     // 15
+    '        # 分支结束',                                          // 16
+    '    # 遍历结束',                                              // 17
+    '    while S: out.append(S.pop())',                            // 18
+    '    return "".join(reversed(out))',                           // 19
+    '    # 函数结束',                                              // 20
+  ],
 };
 
 // ==================== 后缀 → 中缀 ====================
@@ -93,6 +152,22 @@ export const POSTFIX_TO_INFIX: CodeSnippet = {
     '  return Top(S);', // 13  栈顶即中缀表达式
     '}', // 14
   ],
+  python: [
+    'def postfix_to_infix(s):',                                    // 1
+    '    S = []                       # 表达式栈',                 // 2
+    '    for c in s:',                                             // 3
+    '        # c = s[i]',                                          // 4
+    '        if is_operand(c):',                                   // 5
+    '            S.append(c)',                                     // 6
+    '        else:',                                               // 7
+    '            b = S.pop()',                                     // 8
+    '            a = S.pop()',                                     // 9
+    '            S.append("(" + a + c + b + ")")',                 // 10
+    '        # 分支结束',                                          // 11
+    '    # 遍历结束',                                              // 12
+    '    return S[-1]',                                            // 13
+    '    # 函数结束',                                              // 14
+  ],
 };
 
 // ==================== 前缀 → 中缀 ====================
@@ -112,6 +187,22 @@ export const PREFIX_TO_INFIX: CodeSnippet = {
     '  }', // 12
     '  return Top(S);', // 13  栈顶即中缀表达式
     '}', // 14
+  ],
+  python: [
+    'def prefix_to_infix(s):',                                     // 1
+    '    S = []                       # 表达式栈',                 // 2
+    '    for c in reversed(s):',                                   // 3
+    '        # c = s[i]',                                          // 4
+    '        if is_operand(c):',                                   // 5
+    '            S.append(c)',                                     // 6
+    '        else:',                                               // 7
+    '            a = S.pop()',                                     // 8
+    '            b = S.pop()',                                     // 9
+    '            S.append("(" + a + c + b + ")")',                 // 10
+    '        # 分支结束',                                          // 11
+    '    # 遍历结束',                                              // 12
+    '    return S[-1]',                                            // 13
+    '    # 函数结束',                                              // 14
   ],
 };
 

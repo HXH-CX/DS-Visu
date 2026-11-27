@@ -5,6 +5,8 @@
 
 export interface CodeSnippet {
   lines: string[];
+  /** Python 版本：行数与 lines 严格保持一致，便于复用 Step.codeLine 高亮 */
+  python?: string[];
 }
 
 // ========== 顺序表 - 插入 ==========
@@ -20,6 +22,18 @@ export const SEQ_INSERT: CodeSnippet = {
     '  L.length++;',                                                 // 8  长度 +1
     '  return OK;',                                                  // 9
     '}',                                                             // 10
+  ],
+  python: [
+    'def list_insert(L, i, e):                       # i 为 1 起始位序', // 1
+    '    if L.length >= L.max_size: return OVERFLOW',                     // 2
+    '    if i < 1 or i > L.length + 1: return ERROR',                     // 3
+    '    for j in range(L.length, i - 1, -1):',                           // 4
+    '        L.data[j] = L.data[j - 1]',                                  // 5
+    '    # 后移结束',                                                     // 6
+    '    L.data[i - 1] = e',                                              // 7
+    '    L.length += 1',                                                  // 8
+    '    return OK',                                                      // 9
+    '    # 函数结束',                                                     // 10
   ],
 };
 
@@ -37,6 +51,18 @@ export const SEQ_REMOVE: CodeSnippet = {
     '  return OK;',                                                  // 9
     '}',                                                             // 10
   ],
+  python: [
+    'def list_delete(L, i):',                                          // 1
+    '    if L.length == 0: return ERROR',                               // 2
+    '    if i < 1 or i > L.length: return ERROR',                       // 3
+    '    e = L.data[i - 1]',                                            // 4
+    '    for j in range(i, L.length):',                                 // 5
+    '        L.data[j - 1] = L.data[j]',                                // 6
+    '    # 前移结束',                                                   // 7
+    '    L.length -= 1',                                                // 8
+    '    return OK, e',                                                 // 9
+    '    # 函数结束',                                                   // 10
+  ],
 };
 
 // ========== 顺序表 - 查找 ==========
@@ -51,6 +77,16 @@ export const SEQ_FIND: CodeSnippet = {
     '  return 0;',                                                   // 7  未找到
     '}',                                                             // 8
   ],
+  python: [
+    'def locate_elem(L, e):',                                          // 1
+    '    for i in range(L.length):',                                    // 2
+    '        if L.data[i] == e:',                                       // 3
+    '            return i + 1',                                         // 4
+    '        # if 结束',                                                 // 5
+    '    # 遍历结束',                                                   // 6
+    '    return 0',                                                     // 7
+    '    # 函数结束',                                                   // 8
+  ],
 };
 
 // ========== 顺序表 - 修改 ==========
@@ -61,6 +97,13 @@ export const SEQ_UPDATE: CodeSnippet = {
     '  L.data[i - 1] = e;',                                          // 3  直接赋值
     '  return OK;',                                                  // 4
     '}',                                                             // 5
+  ],
+  python: [
+    'def list_update(L, i, e):',                                       // 1
+    '    if i < 1 or i > L.length: return ERROR',                      // 2
+    '    L.data[i - 1] = e',                                            // 3
+    '    return OK',                                                    // 4
+    '    # 函数结束',                                                   // 5
   ],
 };
 
@@ -73,6 +116,14 @@ export const SEQ_INIT: CodeSnippet = {
     '  L.maxSize = MAXSIZE;',                                        // 4  容量设置
     '  return OK;',                                                  // 5
     '}',                                                             // 6
+  ],
+  python: [
+    'def init_list():',                                                // 1
+    '    data = [None] * MAXSIZE',                                      // 2
+    '    length = 0',                                                   // 3
+    '    max_size = MAXSIZE',                                           // 4
+    '    return OK',                                                    // 5
+    '    # 函数结束',                                                   // 6
   ],
 };
 

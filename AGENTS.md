@@ -7,7 +7,7 @@
 
 ## 1. 项目一句话介绍
 
-**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）、排序（5 种算法）、图（DFS / BFS / Prim / Kruskal / Dijkstra）与查找（顺序 / 二分 / BST / 哈希），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
+**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）、排序（5 种算法）、图（DFS / BFS / Prim / Kruskal / Dijkstra）与查找（顺序 / 二分 / BST / 哈希），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C / Python 伪代码同步高亮。
 
 ---
 
@@ -63,10 +63,12 @@ src/
 │   ├── useSort.ts
 │   ├── useGraph.ts
 │   ├── useSearch.ts
+│   ├── useStudyTools.ts
 │   ├── useBracketMatch.ts
 │   ├── useExpressionConvert.ts
 │   ├── usePolishConvert.ts
 │   ├── useAnimation.ts
+│   ├── useCodeLanguage.ts
 │   └── useTheme.ts
 │
 ├── data/
@@ -286,7 +288,7 @@ function insert(index: number, value: number): Step[] {
 
 **关键**: 位置变化（x, y）用 `transform` + CSS transition，这样链表重新布局时节点会平滑滑到新位置。
 
-### 5.4 C 语言伪代码
+### 5.4 C / Python 伪代码
 
 ```typescript
 // data/code-snippets.ts
@@ -317,6 +319,8 @@ export const SEQUENCE_LIST_INSERT = {
 ```
 
 **注意**: 代码中的行号与 Step 中的 `codeLine` 对应，**两边从 1 开始计数**。
+
+**Python 版本**: `CodeSnippet` 可选 `python?: string[]`，行数必须与 `lines` 完全一致（C 中纯 `}` 行用注释或空行占位）。CodePanel 切换语言时复用同一套 `codeLine` 高亮，因此两者绝不能错位；当前语言通过 `useCodeLanguage` 持久化到 `localStorage`（键 `ds-visu-code-lang`）。
 
 ---
 
@@ -368,7 +372,9 @@ export const SEQUENCE_LIST_INSERT = {
 9. ✅ **排序** — useSort + SortCanvas + SortOperationPanel（5 种算法）
 10. ✅ **图** — useGraph + GraphCanvas + GraphOperationPanel（DFS / BFS / Prim / Kruskal / Dijkstra）
 11. ✅ **查找** — useSearch + 三个查找画布 + SearchOperationPanel（顺序 / 二分 / BST / 哈希）
-12. ⬜ **部署** — Trae deployment 上线（待办）
+12. ✅ **学习辅助** — useStudyTools + 收藏星标 + 笔记抽屉（localStorage 持久化）
+13. ✅ **多语言伪代码** — useCodeLanguage + CodePanel，C / Python 切换并记忆（C++ 待补）
+14. ⬜ **部署** — Trae deployment 上线（待办）
 
 ---
 

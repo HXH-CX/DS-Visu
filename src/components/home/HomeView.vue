@@ -6,8 +6,10 @@ import { BarChart3, Code2, Play, Sparkles, Sun, Moon } from 'lucide-vue-next';
 import FloatingNodes from './FloatingNodes.vue';
 import EntryCard from './EntryCard.vue';
 import { useTheme } from '@/composables/useTheme';
+import { useStudyTools, STUDY_TAB_LABELS } from '@/composables/useStudyTools';
 
 const { theme, toggle } = useTheme();
+const { bookmarks } = useStudyTools();
 
 const emit = defineEmits<{
   enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph' | 'search'];
@@ -159,6 +161,30 @@ function handleEnter(type: string) {
               </span>
             </button>
           </div>
+        </div>
+
+        <!-- 我的收藏 -->
+        <div
+          v-if="bookmarks.length > 0"
+          class="w-full max-w-7xl flex flex-wrap items-center gap-2 animate-fade-in-up"
+        >
+          <span
+            class="text-xs font-semibold uppercase tracking-wider mr-1"
+            :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
+          >
+            我的收藏
+          </span>
+          <button
+            v-for="key in bookmarks"
+            :key="key"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition-all hover:scale-105"
+            :class="theme === 'dark'
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+              : 'bg-amber-50 border-amber-200 text-amber-600 hover:bg-amber-100'"
+            @click="handleEnter(key)"
+          >
+            {{ STUDY_TAB_LABELS[key] }}
+          </button>
         </div>
 
         <!-- 入口卡片组 -->

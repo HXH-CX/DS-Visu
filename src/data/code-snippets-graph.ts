@@ -17,6 +17,17 @@ export const GRAPH_DFS: CodeSnippet = {
     '  }',                                               // 8  回溯
     '}',                                                 // 9
   ],
+  python: [
+    'def dfs(G, v, visited):',                                     // 1
+    '    visited[v] = True',                                         // 2
+    '    print(G.vexs[v], end=" ")',                                 // 3
+    '    for w in range(G.vexnum):',                                 // 4
+    '        if G.arcs[v][w] and not visited[w]:',                   // 5
+    '            dfs(G, w, visited)',                                // 6
+    '        # if 结束',                                             // 7
+    '    # 回溯',                                                    // 8
+    '    # 函数结束',                                                // 9
+  ],
 };
 
 // ========== 广度优先遍历（辅助队列） ==========
@@ -38,6 +49,23 @@ export const GRAPH_BFS: CodeSnippet = {
     '  }',                                                // 14 队列空则结束
     '}',                                                  // 15
   ],
+  python: [
+    'def bfs(G, v):',                                              // 1
+    '    Q = []                       # 初始化辅助队列',           // 2
+    '    visited[v] = True',                                         // 3
+    '    print(G.vexs[v], end=" "); Q.append(v)',                    // 4
+    '    while Q:',                                                  // 5
+    '        u = Q.pop(0)',                                          // 6
+    '        for w in range(G.vexnum):',                             // 7
+    '            if G.arcs[u][w] and not visited[w]:',               // 8
+    '                visited[w] = True',                             // 9
+    '                print(G.vexs[w], end=" ")',                     // 10
+    '                Q.append(w)',                                   // 11
+    '            # if 结束',                                          // 12
+    '        # for 结束',                                             // 13
+    '    # 队列空则结束',                                             // 14
+    '    # 函数结束',                                                // 15
+  ],
 };
 
 // ========== Prim 最小生成树 ==========
@@ -57,6 +85,21 @@ export const GRAPH_PRIM: CodeSnippet = {
     '  }',                                                // 12
     '}',                                                  // 13
   ],
+  python: [
+    'def prim(G, v0):',                                            // 1
+    '    for i in range(G.vexnum):',                                 // 2
+    '        lowcost[i] = G.arcs[v0][i]',                            // 3
+    '    lowcost[v0] = 0',                                           // 4
+    '    for i in range(1, G.vexnum):',                              // 5
+    '        k = min_edge(lowcost)',                                 // 6
+    '        print("边", k, lowcost[k])',                            // 7
+    '        lowcost[k] = 0',                                        // 8
+    '        for j in range(G.vexnum):',                             // 9
+    '            if G.arcs[k][j] < lowcost[j]:',                     // 10
+    '                lowcost[j] = G.arcs[k][j]',                     // 11
+    '    # 外层结束',                                                // 12
+    '    # 函数结束',                                                // 13
+  ],
 };
 
 // ========== Kruskal 最小生成树 ==========
@@ -73,6 +116,19 @@ export const GRAPH_KRUSKAL: CodeSnippet = {
     '    }',                                              // 9
     '  }',                                                // 10
     '}',                                                  // 11
+  ],
+  python: [
+    'def kruskal(G):',                                             // 1
+    '    G.edges.sort(key=lambda e: e.w)',                           // 2
+    '    init_uf(G.vexnum)',                                         // 3
+    '    for i in range(G.edgenum):',                                // 4
+    '        u, v = G.edges[i].u, G.edges[i].v',                     // 5
+    '        if find(u) != find(v):',                                // 6
+    '            union(u, v)',                                       // 7
+    '            print("边", u, v)',                                 // 8
+    '        # if 结束',                                             // 9
+    '    # 遍历结束',                                                // 10
+    '    # 函数结束',                                                // 11
   ],
 };
 
@@ -93,6 +149,22 @@ export const GRAPH_DIJKSTRA: CodeSnippet = {
     '        dist[j] = dist[k] + G.arcs[k][j];',         // 12
     '  }',                                                // 13
     '}',                                                  // 14
+  ],
+  python: [
+    'def dijkstra(G, v0):',                                        // 1
+    '    for i in range(G.vexnum):',                                 // 2
+    '        dist[i] = G.arcs[v0][i]',                               // 3
+    '        visited[i] = False',                                    // 4
+    '    # 初始化结束',                                              // 5
+    '    dist[v0] = 0; visited[v0] = True',                          // 6
+    '    for i in range(1, G.vexnum):',                              // 7
+    '        k = min_dist(dist, visited)',                           // 8
+    '        visited[k] = True',                                     // 9
+    '        for j in range(G.vexnum):',                             // 10
+    '            if not visited[j] and dist[k] + G.arcs[k][j] < dist[j]:', // 11
+    '                dist[j] = dist[k] + G.arcs[k][j]',              // 12
+    '    # 外层结束',                                                // 13
+    '    # 函数结束',                                                // 14
   ],
 };
 
