@@ -6,7 +6,7 @@
  * 同时显示中文注释 currentNote。
  */
 import { computed, watch, nextTick, ref } from 'vue';
-import type { Step, StackKind } from '@/types';
+import type { Step, StackKind, QueueKind } from '@/types';
 import { SEQ_INIT, SEQ_INSERT, SEQ_REMOVE, SEQ_FIND, SEQ_UPDATE } from '@/data/code-snippets';
 import { LL_INIT, LL_INSERT, LL_REMOVE, LL_FIND } from '@/data/code-snippets-linked-list';
 import {
@@ -19,12 +19,26 @@ import {
   STACK_LINK_POP,
   STACK_LINK_PEEK,
 } from '@/data/code-snippets-stack';
+import {
+  QUEUE_SEQ_INIT,
+  QUEUE_SEQ_ENQUEUE,
+  QUEUE_SEQ_DEQUEUE,
+  QUEUE_SEQ_GETFRONT,
+  QUEUE_LINK_INIT,
+  QUEUE_LINK_ENQUEUE,
+  QUEUE_LINK_DEQUEUE,
+  QUEUE_LINK_GETFRONT,
+} from '@/data/code-snippets-queue';
 import { useTheme } from '@/composables/useTheme';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked' | 'stack';
+  listType: 'sequence' | 'linked' | 'stack' | 'queue';
   stackType?: StackKind;
-  currentCode: 'init' | 'insert' | 'remove' | 'find' | 'update' | 'push' | 'pop' | 'peek';
+  queueType?: QueueKind;
+  currentCode:
+    | 'init' | 'insert' | 'remove' | 'find' | 'update'
+    | 'push' | 'pop' | 'peek'
+    | 'enqueue' | 'dequeue' | 'getFront';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -42,6 +56,15 @@ const codeData = computed(() => {
       case 'pop':  return seq ? STACK_SEQ_POP : STACK_LINK_POP;
       case 'peek': return seq ? STACK_SEQ_PEEK : STACK_LINK_PEEK;
       default:     return seq ? STACK_SEQ_INIT : STACK_LINK_INIT;
+    }
+  }
+  if (props.listType === 'queue') {
+    const circ = props.queueType !== 'linked';
+    switch (props.currentCode) {
+      case 'enqueue':  return circ ? QUEUE_SEQ_ENQUEUE : QUEUE_LINK_ENQUEUE;
+      case 'dequeue':  return circ ? QUEUE_SEQ_DEQUEUE : QUEUE_LINK_DEQUEUE;
+      case 'getFront': return circ ? QUEUE_SEQ_GETFRONT : QUEUE_LINK_GETFRONT;
+      default:         return circ ? QUEUE_SEQ_INIT : QUEUE_LINK_INIT;
     }
   }
   const linked = props.listType === 'linked';
@@ -63,6 +86,15 @@ const title = computed(() => {
       peek: 'GetTop — 取栈顶',
     };
     return map[props.currentCode] ?? 'Stack';
+  }
+  if (props.listType === 'queue') {
+    const map: Record<string, string> = {
+      init: 'InitQueue — 初始化',
+      enqueue: 'EnQueue — 入队',
+      dequeue: 'DeQueue — 出队',
+      getFront: 'GetHead — 取队头',
+    };
+    return map[props.currentCode] ?? 'Queue';
   }
   const map: Record<string, string> = {
     init: 'InitList — 初始化',

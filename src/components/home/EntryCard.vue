@@ -9,8 +9,8 @@ interface Props {
   title: string;
   subtitle: string;
   description: string;
-  accentColor: 'blue' | 'indigo' | 'emerald';
-  icon: 'sequence' | 'linked' | 'stack';
+  accentColor: 'blue' | 'indigo' | 'emerald' | 'amber';
+  icon: 'sequence' | 'linked' | 'stack' | 'queue';
   isDark?: boolean;
 }
 
@@ -49,6 +49,13 @@ const darkMap: Record<Props['accentColor'], {
     glowHover: 'hover:shadow-emerald-500/40',
     accentHex: '#34D399',
   },
+  amber: {
+    iconFrom: 'from-amber-500', iconTo: 'to-orange-400',
+    textGradient: 'from-amber-400 to-orange-300',
+    glowColor: 'rgba(245, 158, 11, 0.5)',
+    glowHover: 'hover:shadow-amber-500/40',
+    accentHex: '#FBBF24',
+  },
 };
 
 // 浅色配色
@@ -77,6 +84,13 @@ const lightMap: Record<Props['accentColor'], {
     glowColor: 'rgba(16, 185, 129, 0.18)',
     glowHover: 'hover:shadow-emerald-400/40',
     accentHex: '#059669',
+  },
+  amber: {
+    iconFrom: 'from-amber-500', iconTo: 'to-orange-600',
+    textGradient: 'from-amber-600 to-orange-500',
+    glowColor: 'rgba(245, 158, 11, 0.18)',
+    glowHover: 'hover:shadow-amber-400/40',
+    accentHex: '#D97706',
   },
 };
 
@@ -131,12 +145,19 @@ const c = props.isDark ? darkMap[props.accentColor] : lightMap[props.accentColor
               <text x="29.5" y="18" text-anchor="middle" font-size="8" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">2</text>
             </svg>
             <!-- 栈图标：三层容器 + 向上箭头 -->
-            <svg v-else width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <svg v-else-if="icon === 'stack'" width="32" height="32" viewBox="0 0 32 32" fill="none">
               <rect x="4" y="20" width="24" height="7" rx="2" fill="white" fill-opacity="0.5" />
               <rect x="4" y="12" width="24" height="7" rx="2" fill="white" fill-opacity="0.75" />
               <rect x="4" y="4" width="24" height="7" rx="2" fill="white" fill-opacity="0.95" />
               <path d="M27.5 15.5 L27.5 8" stroke="white" stroke-width="1.8" stroke-linecap="round" />
               <path d="M25.5 10 L27.5 7.5 L29.5 10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <!-- 队列图标：管道 + 三个球（FIFO） -->
+            <svg v-else width="34" height="32" viewBox="0 0 34 32" fill="none">
+              <rect x="2" y="10" width="30" height="12" rx="6" fill="rgba(255,255,255,0.18)" stroke="white" stroke-width="1.6" />
+              <circle cx="10" cy="16" r="3.4" fill="white" />
+              <circle cx="18" cy="16" r="3.4" fill="white" fill-opacity="0.75" />
+              <circle cx="26" cy="16" r="3.4" fill="white" fill-opacity="0.5" />
             </svg>
           </div>
           <!-- 光晕 -->

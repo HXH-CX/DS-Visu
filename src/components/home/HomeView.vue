@@ -10,11 +10,11 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked' | 'stack'];
+  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue'];
 }>();
 
 function handleEnter(type: string) {
-  if (type === 'sequence' || type === 'linked' || type === 'stack') emit('enter', type);
+  if (type === 'sequence' || type === 'linked' || type === 'stack' || type === 'queue') emit('enter', type);
 }
 </script>
 
@@ -151,7 +151,7 @@ function handleEnter(type: string) {
         </div>
 
         <!-- 入口卡片组 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl animate-fade-in-up delay-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
           <EntryCard
             title="顺序表"
             subtitle="Sequential List"
@@ -176,6 +176,15 @@ function handleEnter(type: string) {
             description="后进先出的线性结构。看清 push 入栈、pop 出栈时栈顶指针如何移动，两种实现的差异一目了然。"
             accent-color="emerald"
             icon="stack"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="队列"
+            subtitle="Queue · 循环队列 / 链队列"
+            description="先进先出的线性结构。看清 front 与 rear 指针在循环队列中如何回绕，以及链队列头尾指针的移动。"
+            accent-color="amber"
+            icon="queue"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />

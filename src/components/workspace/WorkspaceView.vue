@@ -5,33 +5,37 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
-import type { StackKind } from '@/types';
+import type { StackKind, QueueKind } from '@/types';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
 import { useSequenceList } from '@/composables/useSequenceList';
 import { useLinkedList } from '@/composables/useLinkedList';
 import { useStack } from '@/composables/useStack';
+import { useQueue } from '@/composables/useQueue';
 import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
 import { LL_PRESET_SCENES } from '@/data/code-snippets-linked-list';
 import { STACK_PRESET_SCENES } from '@/data/code-snippets-stack';
+import { QUEUE_PRESET_SCENES } from '@/data/code-snippets-queue';
 
 import SequenceListCanvas from '@/components/canvas/SequenceListCanvas.vue';
 import LinkedListCanvas from '@/components/canvas/LinkedListCanvas.vue';
 import StackCanvas from '@/components/canvas/StackCanvas.vue';
+import QueueCanvas from '@/components/canvas/QueueCanvas.vue';
 import CodePanel from '@/components/workspace/CodePanel.vue';
 import OperationPanel from '@/components/workspace/OperationPanel.vue';
 import StackOperationPanel from '@/components/workspace/StackOperationPanel.vue';
+import QueueOperationPanel from '@/components/workspace/QueueOperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
 
 const props = defineProps<{
-  initialTab?: 'sequence' | 'linked' | 'stack';
+  initialTab?: 'sequence' | 'linked' | 'stack' | 'queue';
 }>();
 const emit = defineEmits<{ back: [] }>();
 
 const { theme, toggle } = useTheme();
 
 // ========== Tab 状态 ==========
-const activeTab = ref<'sequence' | 'linked' | 'stack'>(props.initialTab ?? 'sequence');
+const activeTab = ref<'sequence' | 'linked' | 'stack' | 'queue'>(props.initialTab ?? 'sequence');
 
 // ========== 链表类型 ==========
 const linkedListType = ref<'single' | 'circular' | 'double' | 'doubleCircular'>('single');
@@ -72,6 +76,7 @@ const linkedTypes: { key: typeof linkedListType.value; label: string; hint: stri
 const seqList = useSequenceList();
 const llList = useLinkedList();
 const stack = useStack();
+const queue = useQueue();
 const anim = useAnimation();
 
 // ========== 栈的实现方式 ==========
@@ -88,20 +93,46 @@ function setStackKind(k: StackKind) {
   stateSnapshot = null;
 }
 
+// ========== 队列的实现方式 ==========
+const queueKind = ref<QueueKind>('circular');
+const queueKinds: { key: QueueKind; label: string; hint: string }[] = [
+  { key: 'circular', label: '循环队列', hint: 'Circular Queue' },
+  { key: 'linked', label: '链队列', hint: 'Linked Queue' },
+];
+function setQueueKind(k: QueueKind) {
+  if (k === queueKind.value) return;
+  queueKind.value = k;
+  queue.setKind(k);
+  anim.reset();
+  stateSnapshot = null;
+}
+
 // 当前激活的 list（根据 Tab）
 const currentList = computed(() => (activeTab.value === 'sequence' ? seqList : llList));
 
 // 统一当前 state 引用（给模板用）
 const currentState = computed(() => currentList.value.state);
-/** 当前 Tab 对应的完整状态（快照 / 回滚用，包含栈） */
+/** 当前 Tab 对应的完整状态（快照 / 回滚用，包含栈、队列） */
 const activeState = computed(() =>
-  activeTab.value === 'stack' ? stack.state : currentList.value.state
+  activeTab.value === 'stack'
+    ? stack.state
+    : activeTab.value === 'queue'
+      ? queue.state
+      : currentList.value.state
 );
 const currentCode = computed(() =>
-  activeTab.value === 'stack' ? stack.currentCode.value : currentList.value.currentCode.value
+  activeTab.value === 'stack'
+    ? stack.currentCode.value
+    : activeTab.value === 'queue'
+      ? queue.currentCode.value
+      : currentList.value.currentCode.value
 );
 const currentNote = computed(() =>
-  activeTab.value === 'stack' ? stack.currentNote.value : currentList.value.currentNote.value
+  activeTab.value === 'stack'
+    ? stack.currentNote.value
+    : activeTab.value === 'queue'
+      ? queue.currentNote.value
+      : currentList.value.currentNote.value
 );
 
 // Tab 元信息
@@ -109,6 +140,7 @@ const tabs = [
   { key: 'sequence' as const, label: '顺序表', title: '顺序表 · 工作台', subtitle: 'Sequence List' },
   { key: 'linked' as const, label: '单链表', title: '单链表 · 工作台', subtitle: 'Singly Linked List' },
   { key: 'stack' as const, label: '栈', title: '栈 · 工作台', subtitle: 'Stack' },
+  { key: 'queue' as const, label: '队列', title: '队列 · 工作台', subtitle: 'Queue' },
 ];
 
 const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
@@ -212,6 +244,32 @@ function doStackClear() {
   stack.clear();
 }
 
+// ========== 队列操作 ==========
+function doEnqueue(value: number | string) {
+  anim.reset();
+  playSteps(queue.enqueue(value));
+}
+function doDequeue() {
+  anim.reset();
+  playSteps(queue.dequeue());
+}
+function doGetFront() {
+  anim.reset();
+  playSteps(queue.getFront());
+}
+function doQueueRandom(count: number) {
+  anim.reset();
+  stateSnapshot = null;
+  const vals: number[] = [];
+  for (let i = 0; i < count; i++) vals.push(Math.floor(Math.random() * 90) + 10);
+  queue.quickBuild(vals);
+}
+function doQueueClear() {
+  anim.reset();
+  stateSnapshot = null;
+  queue.clear();
+}
+
 function doPlayPreset(sceneId: string) {
   anim.reset();
 
@@ -224,6 +282,20 @@ function doPlayPreset(sceneId: string) {
       if (op.type === 'push') allSteps.push(...stack.push(op.value as number | string));
       else if (op.type === 'pop') allSteps.push(...stack.pop());
       else allSteps.push(...stack.peek());
+    }
+    playSteps(allSteps);
+    return;
+  }
+
+  if (activeTab.value === 'queue') {
+    const scene = QUEUE_PRESET_SCENES.find((s) => s.id === sceneId);
+    if (!scene) return;
+    queue.quickBuild([]);
+    const allSteps: Parameters<typeof anim.play>[0] = [];
+    for (const op of scene.operations) {
+      if (op.type === 'enqueue') allSteps.push(...queue.enqueue(op.value as number | string));
+      else if (op.type === 'dequeue') allSteps.push(...queue.dequeue());
+      else allSteps.push(...queue.getFront());
     }
     playSteps(allSteps);
     return;
@@ -268,7 +340,8 @@ watch(
     stateSnapshot = null;
     if (newTab === 'sequence') seqList.randomFill(5, 10);
     else if (newTab === 'linked') llList.quickBuild([10, 20, 30, 40, 50]);
-    else stack.quickBuild([10, 20, 30]);
+    else if (newTab === 'stack') stack.quickBuild([10, 20, 30]);
+    else queue.quickBuild([10, 20, 30]);
   },
   { immediate: true }
 );
@@ -391,6 +464,27 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         </div>
       </div>
 
+      <!-- 队列实现方式选择器（只在队列 Tab 时显示） -->
+      <div v-else-if="activeTab === 'queue'" class="hidden md:flex items-center gap-2">
+        <div
+          class="flex rounded-lg p-1 border"
+          :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
+        >
+          <button
+            v-for="qk in queueKinds"
+            :key="qk.key"
+            class="px-3 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap"
+            :class="queueKind === qk.key
+              ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md'
+              : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
+            @click="setQueueKind(qk.key)"
+            :title="qk.hint"
+          >
+            {{ qk.label }}
+          </button>
+        </div>
+      </div>
+
       <!-- 右侧 -->
       <div class="flex items-center gap-4">
         <div
@@ -418,8 +512,20 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
     <main class="flex-1 flex flex-col lg:flex-row gap-3 md:gap-4 p-3 md:p-6 overflow-auto lg:overflow-hidden">
       <!-- 左：操作面板（手机端在上方，占满宽度） -->
       <aside class="w-full lg:w-[280px] shrink-0">
+        <QueueOperationPanel
+          v-if="activeTab === 'queue'"
+          :state="queue.state"
+          :kind="queueKind"
+          :disabled="isBusy"
+          @enqueue="doEnqueue"
+          @dequeue="doDequeue"
+          @get-front="doGetFront"
+          @clear="doQueueClear"
+          @create-random="doQueueRandom"
+          @play-preset="doPlayPreset"
+        />
         <StackOperationPanel
-          v-if="activeTab === 'stack'"
+          v-else-if="activeTab === 'stack'"
           :state="stack.state"
           :kind="stackKind"
           :disabled="isBusy"
@@ -457,7 +563,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <!-- 用 key 强制切换时彻底重建，避免 SVG 渲染残留 -->
           <SequenceListCanvas v-if="activeTab === 'sequence'" key="seq" :state="seqList.state" />
           <LinkedListCanvas v-else-if="activeTab === 'linked'" key="ll" :state="llList.state" />
-          <StackCanvas v-else key="stack" :state="stack.state" />
+          <StackCanvas v-else-if="activeTab === 'stack'" key="stack" :state="stack.state" />
+          <QueueCanvas v-else key="queue" :state="queue.state" />
         </section>
 
         <!-- PlayControls -->
@@ -484,6 +591,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <CodePanel
             :list-type="activeTab"
             :stack-type="stackKind"
+            :queue-type="queueKind"
             :current-code="currentCode"
             :current-step-index="anim.currentIndex.value"
             :steps="anim.steps.value"
