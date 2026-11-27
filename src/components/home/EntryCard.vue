@@ -9,8 +9,8 @@ interface Props {
   title: string;
   subtitle: string;
   description: string;
-  accentColor: 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'lime' | 'teal';
-  icon: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph';
+  accentColor: 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'cyan' | 'lime' | 'teal' | 'sky';
+  icon: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph' | 'search';
   isDark?: boolean;
 }
 
@@ -84,6 +84,13 @@ const darkMap: Record<Props['accentColor'], {
     glowHover: 'hover:shadow-teal-500/40',
     accentHex: '#2DD4BF',
   },
+  sky: {
+    iconFrom: 'from-sky-500', iconTo: 'to-cyan-400',
+    textGradient: 'from-sky-400 to-cyan-300',
+    glowColor: 'rgba(14, 165, 233, 0.5)',
+    glowHover: 'hover:shadow-sky-500/40',
+    accentHex: '#38BDF8',
+  },
 };
 
 // 浅色配色
@@ -147,6 +154,13 @@ const lightMap: Record<Props['accentColor'], {
     glowColor: 'rgba(20, 184, 166, 0.18)',
     glowHover: 'hover:shadow-teal-400/40',
     accentHex: '#0D9488',
+  },
+  sky: {
+    iconFrom: 'from-sky-500', iconTo: 'to-cyan-600',
+    textGradient: 'from-sky-600 to-cyan-500',
+    glowColor: 'rgba(14, 165, 233, 0.18)',
+    glowHover: 'hover:shadow-sky-400/40',
+    accentHex: '#0284C7',
   },
 };
 
@@ -236,6 +250,14 @@ const c = props.isDark ? darkMap[props.accentColor] : lightMap[props.accentColor
               <circle cx="9" cy="9" r="4" fill="white" />
               <circle cx="23" cy="9" r="4" fill="white" fill-opacity="0.85" />
               <circle cx="16" cy="24" r="4" fill="white" fill-opacity="0.7" />
+            </svg>
+            <!-- 查找图标：柱子 + 放大镜 -->
+            <svg v-else-if="icon === 'search'" width="32" height="32" viewBox="0 0 34 32" fill="none">
+              <rect x="2" y="16" width="5" height="12" rx="1.5" fill="white" fill-opacity="0.55" />
+              <rect x="9.5" y="11" width="5" height="17" rx="1.5" fill="white" fill-opacity="0.7" />
+              <rect x="17" y="6" width="5" height="22" rx="1.5" fill="white" fill-opacity="0.85" />
+              <circle cx="25" cy="19" r="6.5" stroke="white" stroke-width="2.2" fill="none" />
+              <path d="M29.5 23.5 L33 27" stroke="white" stroke-width="2.2" stroke-linecap="round" />
             </svg>
             <!-- 队列图标：管道 + 三个球（FIFO） -->
             <svg v-else width="34" height="32" viewBox="0 0 34 32" fill="none">

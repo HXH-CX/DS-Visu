@@ -13,6 +13,7 @@ import type {
   SortAlgorithm,
   GraphAlgorithm,
   GraphKind,
+  SearchKind,
 } from '@/types';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
@@ -23,6 +24,7 @@ import { useQueue } from '@/composables/useQueue';
 import { useTree } from '@/composables/useTree';
 import { useSort } from '@/composables/useSort';
 import { useGraph } from '@/composables/useGraph';
+import { useSearch } from '@/composables/useSearch';
 import { useBracketMatch } from '@/composables/useBracketMatch';
 import { useExpressionConvert } from '@/composables/useExpressionConvert';
 import { usePolishConvert } from '@/composables/usePolishConvert';
@@ -47,6 +49,9 @@ import QueueCanvas from '@/components/canvas/QueueCanvas.vue';
 import TreeCanvas from '@/components/canvas/TreeCanvas.vue';
 import SortCanvas from '@/components/canvas/SortCanvas.vue';
 import GraphCanvas from '@/components/canvas/GraphCanvas.vue';
+import ArraySearchCanvas from '@/components/canvas/ArraySearchCanvas.vue';
+import BstSearchCanvas from '@/components/canvas/BstSearchCanvas.vue';
+import HashSearchCanvas from '@/components/canvas/HashSearchCanvas.vue';
 import BracketCanvas from '@/components/canvas/BracketCanvas.vue';
 import ExpressionCanvas from '@/components/canvas/ExpressionCanvas.vue';
 import PolishCanvas from '@/components/canvas/PolishCanvas.vue';
@@ -57,10 +62,11 @@ import QueueOperationPanel from '@/components/workspace/QueueOperationPanel.vue'
 import TreeOperationPanel from '@/components/workspace/TreeOperationPanel.vue';
 import SortOperationPanel from '@/components/workspace/SortOperationPanel.vue';
 import GraphOperationPanel from '@/components/workspace/GraphOperationPanel.vue';
+import SearchOperationPanel from '@/components/workspace/SearchOperationPanel.vue';
 import ApplicationOperationPanel from '@/components/workspace/ApplicationOperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
 
-type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph';
+type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph' | 'search';
 
 const props = defineProps<{
   initialTab?: TabKey;
@@ -118,6 +124,7 @@ const polish = usePolishConvert();
 const tree = useTree();
 const sorter = useSort();
 const graph = useGraph();
+const search = useSearch();
 const anim = useAnimation();
 
 // ========== 栈的实现方式 ==========
@@ -188,6 +195,7 @@ const activeState = computed(() => {
   if (activeTab.value === 'tree') return tree.state;
   if (activeTab.value === 'sort') return sorter.state;
   if (activeTab.value === 'graph') return graph.state;
+  if (activeTab.value === 'search') return search.state;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.state;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.state;
@@ -201,6 +209,7 @@ const currentCode = computed(() => {
   if (activeTab.value === 'tree') return tree.currentCode.value;
   if (activeTab.value === 'sort') return sorter.currentCode.value;
   if (activeTab.value === 'graph') return graph.currentCode.value;
+  if (activeTab.value === 'search') return search.currentCode.value;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.currentCode.value;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentCode.value;
@@ -214,6 +223,7 @@ const currentNote = computed(() => {
   if (activeTab.value === 'tree') return tree.currentNote.value;
   if (activeTab.value === 'sort') return sorter.currentNote.value;
   if (activeTab.value === 'graph') return graph.currentNote.value;
+  if (activeTab.value === 'search') return search.currentNote.value;
   if (activeTab.value === 'app') {
     if (appKind.value === 'bracket') return bracket.currentNote.value;
     if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentNote.value;
@@ -243,6 +253,7 @@ const tabs = [
   { key: 'tree' as const, label: '二叉树', title: '二叉树 · 工作台', subtitle: 'Binary Tree' },
   { key: 'sort' as const, label: '排序', title: '排序 · 工作台', subtitle: 'Sorting' },
   { key: 'graph' as const, label: '图', title: '图 · 工作台', subtitle: 'Graph' },
+  { key: 'search' as const, label: '查找', title: '查找 · 工作台', subtitle: 'Search' },
 ];
 
 const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
@@ -483,6 +494,33 @@ function doGraphClear() {
   graph.clear();
 }
 
+// ========== 查找操作 ==========
+function doSearchKind(kind: SearchKind) {
+  anim.reset();
+  stateSnapshot = null;
+  search.setKind(kind);
+}
+function doSearchPreset(presetId: string) {
+  anim.reset();
+  stateSnapshot = null;
+  search.buildPreset(presetId);
+}
+function doSearchRun(target: number) {
+  anim.reset();
+  search.setTarget(target);
+  playSteps(search.run());
+}
+function doSearchRandom() {
+  anim.reset();
+  stateSnapshot = null;
+  search.randomData();
+}
+function doSearchClear() {
+  anim.reset();
+  stateSnapshot = null;
+  search.clear();
+}
+
 function doPlayPreset(sceneId: string) {
   anim.reset();
 
@@ -558,6 +596,7 @@ watch(
     else if (newTab === 'tree') tree.quickBuild(TREE_PRESETS[0].values);
     else if (newTab === 'sort') sorter.quickBuild(SORT_PRESETS[0].values);
     else if (newTab === 'graph') graph.buildPreset(GRAPH_PRESETS[0].id);
+    else if (newTab === 'search') search.buildPreset('sorted');
     else if (newTab === 'app') {
       if (appKind.value === 'bracket') {
         bracket.setInput(BRACKET_PRESETS[0].input);
@@ -824,6 +863,16 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           @kind="doGraphKind"
           @clear="doGraphClear"
         />
+        <SearchOperationPanel
+          v-else-if="activeTab === 'search'"
+          :state="search.state"
+          :disabled="isBusy"
+          @kind="doSearchKind"
+          @preset="doSearchPreset"
+          @run="doSearchRun"
+          @random="doSearchRandom"
+          @clear="doSearchClear"
+        />
         <OperationPanel
           v-else
           :state="currentState"
@@ -856,6 +905,19 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <TreeCanvas v-else-if="activeTab === 'tree'" key="tree" :state="tree.state" />
           <SortCanvas v-else-if="activeTab === 'sort'" key="sort" :state="sorter.state" />
           <GraphCanvas v-else-if="activeTab === 'graph'" key="graph" :state="graph.state" />
+          <template v-else-if="activeTab === 'search'">
+            <ArraySearchCanvas
+              v-if="search.state.kind === 'sequential' || search.state.kind === 'binary'"
+              key="search-array"
+              :state="search.state"
+            />
+            <BstSearchCanvas
+              v-else-if="search.state.kind === 'bst'"
+              key="search-bst"
+              :state="search.state"
+            />
+            <HashSearchCanvas v-else key="search-hash" :state="search.state" />
+          </template>
           <BracketCanvas v-else-if="appKind === 'bracket'" key="bracket" :state="bracket.state" />
           <ExpressionCanvas
             v-else-if="appKind === 'postfix' || appKind === 'prefix'"

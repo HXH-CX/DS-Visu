@@ -10,7 +10,7 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph'];
+  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph' | 'search'];
 }>();
 
 function handleEnter(type: string) {
@@ -22,7 +22,8 @@ function handleEnter(type: string) {
     type === 'app' ||
     type === 'tree' ||
     type === 'sort' ||
-    type === 'graph'
+    type === 'graph' ||
+    type === 'search'
   )
     emit('enter', type);
 }
@@ -231,6 +232,15 @@ function handleEnter(type: string) {
             description="无向图的邻接矩阵与邻接表存储。深度优先沿路径深入、广度优先逐层扩展，递归栈与队列内容同步可见。"
             accent-color="teal"
             icon="graph"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="查找"
+            subtitle="Search · 顺序 / 二分 / BST / 哈希"
+            description="顺序查找逐个比较，二分查找收缩区间；二叉搜索树沿比较路径深入，哈希表先定位桶再沿链查找。"
+            accent-color="sky"
+            icon="search"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />

@@ -6,4 +6,5 @@ export * from './application';
 export * from './tree';
 export * from './sort';
 export * from './graph';
+export * from './search';
 export * from './animation';

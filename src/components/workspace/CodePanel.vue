@@ -51,9 +51,15 @@ import {
   SORT_HEAP,
 } from '@/data/code-snippets-sort';
 import { GRAPH_DFS, GRAPH_BFS } from '@/data/code-snippets-graph';
+import {
+  SEARCH_SEQUENTIAL,
+  SEARCH_BINARY,
+  BST_SEARCH,
+  HASH_SEARCH,
+} from '@/data/code-snippets-search';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph';
+  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app' | 'tree' | 'sort' | 'graph' | 'search';
   stackType?: StackKind;
   queueType?: QueueKind;
   appType?: AppKind;
@@ -65,7 +71,8 @@ const props = defineProps<{
     | 'postfixToInfix' | 'prefixToInfix'
     | 'preorder' | 'inorder' | 'postorder' | 'levelorder'
     | 'bubble' | 'selection' | 'insertion' | 'quick' | 'heap'
-    | 'dfs' | 'bfs';
+    | 'dfs' | 'bfs'
+    | 'sequential' | 'binary' | 'bst' | 'hash';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -122,6 +129,14 @@ const codeData = computed(() => {
   }
   if (props.listType === 'graph') {
     return props.currentCode === 'bfs' ? GRAPH_BFS : GRAPH_DFS;
+  }
+  if (props.listType === 'search') {
+    switch (props.currentCode) {
+      case 'binary': return SEARCH_BINARY;
+      case 'bst': return BST_SEARCH;
+      case 'hash': return HASH_SEARCH;
+      default: return SEARCH_SEQUENTIAL;
+    }
   }
   const linked = props.listType === 'linked';
   switch (props.currentCode) {
@@ -189,6 +204,16 @@ const title = computed(() => {
       bfs: 'BFS — 广度优先遍历',
     };
     return map[props.currentCode] ?? 'Graph';
+  }
+  if (props.listType === 'search') {
+    const map: Record<string, string> = {
+      init: 'Search — 查找',
+      sequential: 'SeqSearch — 顺序查找',
+      binary: 'BinarySearch — 二分查找',
+      bst: 'BSTSearch — 二叉搜索树',
+      hash: 'HashSearch — 哈希表',
+    };
+    return map[props.currentCode] ?? 'Search';
   }
   const map: Record<string, string> = {
     init: 'InitList — 初始化',

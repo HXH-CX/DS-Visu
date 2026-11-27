@@ -1,8 +1,8 @@
 # 技术设计文档 (Tech Design) — DS-Visu
 
-> **版本**: v2.1  
+> **版本**: v2.2  
 > **日期**: 2026-11-27  
-> **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序 / 图）
+> **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序 / 图 / 查找）
 
 ---
 
@@ -52,6 +52,7 @@ ds-visu/
     │   ├── tree.ts               # 二叉树与四种遍历
     │   ├── sort.ts               # 5 种排序
     │   ├── graph.ts              # 无向图 DFS / BFS
+    │   ├── search.ts             # 顺序 / 二分 / BST / 哈希查找
     │   └── animation.ts          # Step / 速度 / 动画状态
     │
     ├── composables/              # 组合式函数（状态 + 逻辑）
@@ -62,6 +63,7 @@ ds-visu/
     │   ├── useTree.ts            # 二叉树四种遍历
     │   ├── useSort.ts            # 5 种排序算法
     │   ├── useGraph.ts           # 无向图 DFS / BFS
+    │   ├── useSearch.ts          # 顺序 / 二分 / BST / 哈希查找
     │   ├── useBracketMatch.ts    # 括号匹配
     │   ├── useExpressionConvert.ts # 中缀 → 后缀 / 前缀
     │   ├── usePolishConvert.ts   # 后缀 / 前缀 → 中缀
@@ -76,13 +78,14 @@ ds-visu/
     │   ├── code-snippets-app.ts         # 应用伪代码 + 预设输入
     │   ├── code-snippets-tree.ts        # 二叉树伪代码 + 预设树
     │   ├── code-snippets-sort.ts        # 排序伪代码 + 示例数据
-    │   └── code-snippets-graph.ts       # 图伪代码 + 预设图
+    │   ├── code-snippets-graph.ts       # 图伪代码 + 预设图
+    │   └── code-snippets-search.ts      # 查找伪代码 + 预设数据
     │
     ├── components/               # 可复用组件
     │   ├── home/                 # 首页组件
     │   │   ├── HomeView.vue      # 首页整体
     │   │   ├── FloatingNodes.vue # 动效背景
-    │   │   └── EntryCard.vue     # 入口卡片（8 个模块）
+    │   │   └── EntryCard.vue     # 入口卡片（9 个模块）
     │   │
     │   ├── workspace/            # 工作台组件
     │   │   ├── WorkspaceView.vue # 工作台整体布局 + Tab 切换
@@ -93,6 +96,7 @@ ds-visu/
     │   │   ├── TreeOperationPanel.vue    # 二叉树操作面板
     │   │   ├── SortOperationPanel.vue    # 排序操作面板
     │   │   ├── GraphOperationPanel.vue   # 图操作面板
+    │   │   ├── SearchOperationPanel.vue  # 查找操作面板
     │   │   ├── CodePanel.vue     # 底部代码对照面板
     │   │   └── PlayControls.vue  # 播放控制栏
     │   │
@@ -106,7 +110,10 @@ ds-visu/
     │   │   ├── PolishCanvas.vue        # 前后缀转中缀
     │   │   ├── TreeCanvas.vue          # 二叉树
     │   │   ├── SortCanvas.vue          # 排序柱状图
-    │   │   └── GraphCanvas.vue         # 无向图 + 存储结构
+    │   │   ├── GraphCanvas.vue         # 无向图 + 存储结构
+    │   │   ├── ArraySearchCanvas.vue   # 顺序 / 二分查找数组
+    │   │   ├── BstSearchCanvas.vue     # 二叉搜索树查找
+    │   │   └── HashSearchCanvas.vue    # 哈希表（链地址法）
 ```
 
 ---
@@ -353,6 +360,52 @@ export interface GraphState {
 }
 ```
 
+### 4.8 查找（Search）
+
+```typescript
+// types/search.ts
+export type SearchKind = 'sequential' | 'binary' | 'bst' | 'hash';
+export type SearchCellStatus = 'normal' | 'comparing' | 'found' | 'excluded';
+export type BstNodeStatus = 'normal' | 'visiting' | 'found';
+export type SearchOpType = 'init' | SearchKind;
+
+export interface SearchCell { id: string; value: number; status: SearchCellStatus; }
+
+export interface BstNode {
+  id: string;
+  value: number;
+  leftId: string | null;
+  rightId: string | null;
+  status: BstNodeStatus;
+}
+
+export interface BstState {
+  rootId: string | null;
+  nodes: Record<string, BstNode>;
+  searchPath: number[];   // 查找路径上的结点值
+  foundId: string | null;
+}
+
+export interface HashBucket {
+  index: number;
+  entries: { key: number; status: SearchCellStatus }[];  // 链地址法
+  status: SearchCellStatus;
+}
+
+export interface SearchState {
+  kind: SearchKind;
+  cells: SearchCell[];        // 顺序 / 二分
+  target: number | null;
+  foundIndex: number | null;  // null 未查 / -1 失败 / >=0 命中下标
+  low: number;
+  high: number;
+  mid: number;
+  comparisons: number;        // 三种视图共用
+  bst: BstState;
+  hash: { buckets: HashBucket[]; found: boolean | null };
+}
+```
+
 ---
 
 ## 5. 动画系统设计
@@ -502,6 +555,15 @@ function layoutLinkedList(nodes: Map<string, ListNode>, headId: string | null) {
   - 邻接矩阵：`n × n` 0/1 表格，行列头为顶点标签，1 的格子高亮
   - 邻接表：每行「顶点 → 邻接点…」，无边时显示 `NULL`
 - 遍历时栈 / 队列内容用圆角小标签横向排列，直观看到压栈、出栈与入队、出队
+
+### 6.7 查找画布渲染
+
+- **数组视图（顺序 / 二分）**：单元格横向排列（54 × 50），比较中黄、命中绿、已排除灰
+  - 顺序查找在单元格下方显示扫描指针 `i`
+  - 二分查找在单元格上方画当前区间括号 `[low, high]`，下方显示 `mid` 指针
+- **二叉搜索树**：复用二叉树布局（中序序号定 x、深度定 y），路径结点变黄、命中变绿，底部显示查找路径
+- **哈希表**：7 个桶纵向排列，左侧为桶下标徽标，右侧为单链结点；先高亮目标桶，再沿链逐个比较，链尾显示 `NULL`
+- 三种视图顶部统一显示算法名、数据规模与比较次数，底部显示查找成功 / 失败结果
 
 ---
 
@@ -687,6 +749,36 @@ export function useGraph() {
 
 > 邻居顺序按 `edges` 数组出现顺序收集；DFS 用局部 `visited` 集合做递归生成，BFS 用局部队列生成，`action` 只负责改状态与栈 / 队列内容。
 
+### 7.9 useSearch — 四种查找
+
+```typescript
+// composables/useSearch.ts
+export function useSearch() {
+  const state = reactive<SearchState>({
+    kind: 'sequential', cells: [], target: null, foundIndex: null,
+    low: -1, high: -1, mid: -1, comparisons: 0,
+    bst: { rootId: null, nodes: {}, searchPath: [], foundId: null },
+    hash: { buckets: [], found: null },
+  });
+  const currentCode = ref<SearchOpType>('sequential');
+
+  function buildPreset(presetId: string): void { ... }   // 按 kind 分发预设
+  function setKind(kind: SearchKind): void { ... }        // 切换方法 / 视图
+  function setTarget(value: number): void { ... }
+  function randomData(): void { ... }
+  function clear(): void { ... }
+  function sequentialSearch(target: number): Step[] { ... }
+  function binarySearch(target: number): Step[] { ... }
+  function bstSearch(target: number): Step[] { ... }
+  function hashSearch(target: number): Step[] { ... }
+  function run(): Step[] { ... }                          // 按 kind 分发
+
+  return { state, currentCode, currentNote, /* 上述方法 */ };
+}
+```
+
+> 二分查找要求升序，切换方法时自动排序；BST 按插入顺序建树，可形成平衡树或斜树；哈希表固定 7 个桶，冲突用链地址法。
+
 ---
 
 ## 8. 构建与部署
@@ -732,3 +824,4 @@ npm run preview  # 本地预览构建产物
 | 9 | 二叉树建树 | 层序数组（`2i+1 / 2i+2`） | 便于预设与随机生成，代码直观 |
 | 10 | 排序柱状图 | 柱子位置固定，交换 value | 高度过渡更自然，DOM key 稳定 |
 | 11 | 图顶点布局 | 预设固定坐标 + 无向直线 | 小规模教学图无需布局算法，动画中位置稳定便于观察栈 / 队列变化 |
+| 12 | 查找模块合并在一个 Tab | 四种方法共用 `SearchState`，按 kind 切换视图 | 复用播放 / 代码面板 / 快照回滚，避免四套重复的状态管理 |
