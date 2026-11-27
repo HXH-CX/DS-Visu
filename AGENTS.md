@@ -7,7 +7,7 @@
 
 ## 1. 项目一句话介绍
 
-**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）、排序（5 种算法）、图（DFS / BFS）与查找（顺序 / 二分 / BST / 哈希），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
+**DS-Visu** 是一个面向大学生的数据结构可视化教学站（纯前端）。当前已覆盖顺序表、链表（4 种）、栈（2 种）、队列（2 种）、栈的应用（括号匹配 / 表达式转换）、二叉树（4 种遍历）、排序（5 种算法）、图（DFS / BFS / Prim / Kruskal / Dijkstra）与查找（顺序 / 二分 / BST / 哈希），核心是：SVG 画布实时渲染数据结构 + 可播放/暂停/单步/调速的动画系统 + C 语言伪代码同步高亮。
 
 ---
 
@@ -366,7 +366,7 @@ export const SEQUENCE_LIST_INSERT = {
 7. ✅ **栈的应用** — 括号匹配、中缀↔前后缀转换
 8. ✅ **二叉树** — useTree + TreeCanvas + TreeOperationPanel（4 种遍历）
 9. ✅ **排序** — useSort + SortCanvas + SortOperationPanel（5 种算法）
-10. ✅ **图** — useGraph + GraphCanvas + GraphOperationPanel（DFS / BFS）
+10. ✅ **图** — useGraph + GraphCanvas + GraphOperationPanel（DFS / BFS / Prim / Kruskal / Dijkstra）
 11. ✅ **查找** — useSearch + 三个查找画布 + SearchOperationPanel（顺序 / 二分 / BST / 哈希）
 12. ⬜ **部署** — Trae deployment 上线（待办）
 

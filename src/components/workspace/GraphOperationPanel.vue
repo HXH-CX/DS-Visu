@@ -134,7 +134,7 @@ function onStartChange(e: Event) {
           class="text-xs font-semibold mb-2 uppercase tracking-wider"
           :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
         >
-          遍历起点
+          起点（遍历 / 生成树 / 最短路）
         </div>
         <select
           class="w-full px-3 py-2 rounded-lg text-sm border outline-none transition-colors disabled:opacity-50"
@@ -158,7 +158,7 @@ function onStartChange(e: Event) {
           class="text-xs font-semibold mb-2 uppercase tracking-wider"
           :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
         >
-          开始遍历
+          运行算法
         </div>
         <div class="grid grid-cols-2 gap-2">
           <button
@@ -182,11 +182,40 @@ function onStartChange(e: Event) {
             BFS
           </button>
         </div>
+        <div class="grid grid-cols-3 gap-2 mt-2">
+          <button
+            class="py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+            :class="theme === 'dark' ? 'bg-indigo-600 hover:bg-indigo-500' : 'bg-indigo-500 hover:bg-indigo-600'"
+            :disabled="!canOperate || nodeCount === 0"
+            title="Prim：每次选择连接生成树内外的最小权值边"
+            @click="emit('run', 'prim')"
+          >
+            Prim
+          </button>
+          <button
+            class="py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+            :class="theme === 'dark' ? 'bg-violet-600 hover:bg-violet-500' : 'bg-violet-500 hover:bg-violet-600'"
+            :disabled="!canOperate || nodeCount === 0"
+            title="Kruskal：边按权值升序，用并查集避免成环"
+            @click="emit('run', 'kruskal')"
+          >
+            Kruskal
+          </button>
+          <button
+            class="py-2 rounded-lg text-xs font-semibold text-white disabled:opacity-50 transition-colors"
+            :class="theme === 'dark' ? 'bg-amber-600 hover:bg-amber-500' : 'bg-amber-500 hover:bg-amber-600'"
+            :disabled="!canOperate || nodeCount === 0"
+            title="Dijkstra：求起点到各顶点的最短距离"
+            @click="emit('run', 'dijkstra')"
+          >
+            Dijkstra
+          </button>
+        </div>
         <p
           class="mt-2 text-xs leading-relaxed"
           :class="theme === 'dark' ? 'text-slate-500' : 'text-slate-400'"
         >
-          DFS 用递归栈一路深入，BFS 用队列逐层扩展。画布下方同步显示栈 / 队列内容与访问序列。
+          DFS 用递归栈深入，BFS 用队列逐层扩展；Prim / Kruskal 求最小生成树，Dijkstra 求起点到各点的最短距离。画布下方同步显示辅助结构与结果。
         </p>
       </div>
 

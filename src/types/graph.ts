@@ -10,6 +10,9 @@ export type GraphKind = 'matrix' | 'list';
 
 export type GraphNodeStatus = 'normal' | 'visiting' | 'visited' | 'queued';
 
+/** 边的动画状态：候选边 / 已选入生成树或最短路树 / 被舍弃 */
+export type GraphEdgeStatus = 'normal' | 'candidate' | 'selected' | 'rejected';
+
 export interface GraphNode {
   id: string;
   label: string;
@@ -18,18 +21,22 @@ export interface GraphNode {
   status: GraphNodeStatus;
 }
 
-/** 无向边（from / to 不分方向） */
+/** 带权无向边（from / to 不分方向） */
 export interface GraphEdge {
   id: string;
   from: string;
   to: string;
+  weight: number;
+  status: GraphEdgeStatus;
 }
 
 export interface GraphState {
   kind: GraphKind;
   nodes: GraphNode[];
   edges: GraphEdge[];
-  /** 遍历起点 */
+  /** 最近一次运行的算法 */
+  algorithm: GraphAlgorithm;
+  /** 遍历起点 / 生成树根 / 最短路径源点 */
   startId: string | null;
   /** 访问序列（存放结点 label） */
   visitOrder: string[];
@@ -37,9 +44,11 @@ export interface GraphState {
   dfsStack: string[];
   /** BFS 辅助队列内容 */
   bfsQueue: string[];
+  /** Dijkstra 距离表，-1 表示无穷 */
+  distance: Record<string, number>;
 }
 
-export type GraphAlgorithm = 'dfs' | 'bfs';
+export type GraphAlgorithm = 'dfs' | 'bfs' | 'prim' | 'kruskal' | 'dijkstra';
 
 /** 当前代码面板展示的操作：init 表示还没开始遍历 */
 export type GraphOpType = 'init' | GraphAlgorithm;

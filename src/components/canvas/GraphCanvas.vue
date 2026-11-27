@@ -20,8 +20,6 @@ const GRAPH_H = 330;
 const INFO_Y = 356;
 const STACK_Y = 392;
 const QUEUE_Y = 422;
-const STORAGE_TITLE_Y = 458;
-const STORAGE_TOP = 474;
 const CELL_W = 32;
 const CELL_H = 28;
 const HEADER_W = 44;
@@ -29,13 +27,48 @@ const HEADER_W = 44;
 const nodeCount = computed(() => props.state.nodes.length);
 const edgeCount = computed(() => props.state.edges.length);
 
+const algorithmLabel = computed(() => {
+  const map: Record<string, string> = {
+    dfs: '深度优先遍历',
+    bfs: '广度优先遍历',
+    prim: 'Prim 最小生成树',
+    kruskal: 'Kruskal 最小生成树',
+    dijkstra: 'Dijkstra 最短路径',
+  };
+  return map[props.state.algorithm] ?? '图';
+});
+
+const mstTotal = computed(() =>
+  props.state.edges.filter((e) => e.status === 'selected').reduce((s, e) => s + e.weight, 0)
+);
+const showMst = computed(
+  () =>
+    (props.state.algorithm === 'prim' || props.state.algorithm === 'kruskal') &&
+    props.state.edges.some((e) => e.status === 'selected')
+);
+
+const hasDistance = computed(() => Object.keys(props.state.distance).length > 0);
+const distanceRows = computed(() =>
+  props.state.nodes.map((n) => {
+    const d = props.state.distance[n.id];
+    return {
+      id: n.id,
+      text: `${n.label}=${d === undefined || d === -1 ? '∞' : d}`,
+    };
+  })
+);
+
+const distanceBlockH = computed(() => (hasDistance.value ? 42 : 0));
+const storageTitleY = computed(() => 458 + distanceBlockH.value);
+const storageTop = computed(() => 474 + distanceBlockH.value);
+
 /** 存储结构区域高度 */
 const storageHeight = computed(() => {
   const n = nodeCount.value;
   if (n === 0) return 30;
   return props.state.kind === 'matrix' ? (n + 1) * CELL_H : n * 24;
 });
-const svgHeight = computed(() => STORAGE_TOP + storageHeight.value + 18);
+const svgHeight = computed(() => storageTop.value + storageHeight.value + 18);
 
 const nodeMap = computed(() => {
   const map: Record<string, { x: number; y: number }> = {};
@@ -73,6 +106,9 @@ function nodeColors(s: GraphNodeStatus) {
 
 function edgeColor(e: GraphEdge) {
   const d = theme.value === 'dark';
+  if (e.status === 'selected') return d ? '#34D399' : '#059669';
+  if (e.status === 'candidate') return d ? '#FBBF24' : '#D97706';
+  if (e.status === 'rejected') return d ? '#7F1D1D' : '#FCA5A5';
   const a = props.state.nodes.find((n) => n.id === e.from)?.status ?? 'normal';
   const b = props.state.nodes.find((n) => n.id === e.to)?.status ?? 'normal';
   const bothVisited = a === 'visited' && b === 'visited';
@@ -82,6 +118,19 @@ function edgeColor(e: GraphEdge) {
   if (anyVisiting) return d ? '#FBBF24' : '#D97706';
   if (anyQueued) return d ? '#C084FC' : '#9333EA';
   return d ? '#475569' : '#CBD5E1';
+}
+
+/** 边中点，沿法线偏移一点，避免权值标签压在线上 */
+function edgeLabelPos(e: GraphEdge) {
+  const a = nodeMap.value[e.from];
+  const b = nodeMap.value[e.to];
+  if (!a || !b) return { x: 0, y: 0 };
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return { x: mx + (-dy / len) * 13, y: my + (dx / len) * 13 };
 }
 
 const infoColor = computed(() => (theme.value === 'dark' ? '#94A3B8' : '#64748B'));
@@ -97,6 +146,8 @@ const cellStroke = computed(() => (theme.value === 'dark' ? '#334155' : '#E2E8F0
 const cellOnFill = computed(() => (theme.value === 'dark' ? '#1E3A5F' : '#DBEAFE'));
 const cellOnText = computed(() => (theme.value === 'dark' ? '#93C5FD' : '#1D4ED8'));
 const cellOffFill = computed(() => (theme.value === 'dark' ? '#0F172A' : '#FFFFFF'));
+const weightBg = computed(() => (theme.value === 'dark' ? '#0F172A' : '#FFFFFF'));
+const weightStroke = computed(() => (theme.value === 'dark' ? '#475569' : '#CBD5E1'));
 
 const legend: { status: GraphNodeStatus; label: string }[] = [
   { status: 'normal', label: '未访问' },
@@ -114,8 +165,8 @@ const matrix = computed(() => {
     const i = index.get(e.from);
     const j = index.get(e.to);
     if (i === undefined || j === undefined) continue;
-    m[i][j] = 1;
-    m[j][i] = 1;
+    m[i][j] = e.weight;
+    m[j][i] = e.weight;
   }
   return m;
 });
@@ -127,8 +178,8 @@ const adjacencyRows = computed(() => {
     const a = props.state.nodes.find((n) => n.id === e.from)?.label;
     const b = props.state.nodes.find((n) => n.id === e.to)?.label;
     if (a && b) {
-      map.get(e.from)?.push(b);
-      map.get(e.to)?.push(a);
+      map.get(e.from)?.push(`${b}(${e.weight})`);
+      map.get(e.to)?.push(`${a}(${e.weight})`);
     }
   }
   return props.state.nodes.map((n) => ({
@@ -155,7 +206,7 @@ const adjacencyRows = computed(() => {
         font-family="JetBrains Mono, monospace"
         :fill="infoColor"
       >
-        无向图 · 顶点 = {{ nodeCount }} · 边 = {{ edgeCount }} · 起点 = {{ startLabel }}
+        {{ algorithmLabel }} · 顶点 = {{ nodeCount }} · 边 = {{ edgeCount }} · 起点 = {{ startLabel }}{{ showMst ? ` · 生成树权值 = ${mstTotal}` : '' }}
       </text>
 
       <!-- 图例 -->
@@ -200,10 +251,36 @@ const adjacencyRows = computed(() => {
           :x2="nodeMap[e.to]?.x ?? 0"
           :y2="nodeMap[e.to]?.y ?? 0"
           :stroke="edgeColor(e)"
-          stroke-width="2.5"
+          :stroke-width="e.status === 'selected' ? 3.5 : 2.5"
+          :stroke-dasharray="e.status === 'candidate' ? '6 4' : e.status === 'rejected' ? '4 4' : undefined"
           stroke-linecap="round"
           class="transition-all duration-300"
         />
+
+        <!-- 边权值 -->
+        <g v-for="e in state.edges" :key="`w-${e.id}`">
+          <rect
+            :x="edgeLabelPos(e).x - 11"
+            :y="edgeLabelPos(e).y - 9"
+            width="22"
+            height="16"
+            rx="4"
+            :fill="weightBg"
+            :stroke="weightStroke"
+            stroke-width="1"
+          />
+          <text
+            :x="edgeLabelPos(e).x"
+            :y="edgeLabelPos(e).y + 3"
+            text-anchor="middle"
+            font-size="10"
+            font-weight="700"
+            font-family="JetBrains Mono, monospace"
+            :fill="infoColor"
+          >
+            {{ e.weight }}
+          </text>
+        </g>
 
         <!-- 顶点 -->
         <g v-for="node in state.nodes" :key="node.id">
@@ -317,10 +394,41 @@ const adjacencyRows = computed(() => {
         </text>
       </g>
 
+      <!-- Dijkstra 距离表 -->
+      <g v-if="hasDistance">
+        <text
+          x="24"
+          y="452"
+          font-size="12"
+          font-family="JetBrains Mono, monospace"
+          :fill="infoColor"
+        >
+          Dijkstra 距离表（∞ 表示暂不可达）
+        </text>
+        <g
+          v-for="(row, i) in distanceRows"
+          :key="`dist-${row.id}`"
+          :transform="`translate(${24 + i * 62}, 460)`"
+        >
+          <rect width="54" height="22" rx="5" :fill="chipFill" :stroke="chipStroke" />
+          <text
+            x="27"
+            y="15"
+            text-anchor="middle"
+            font-size="11"
+            font-weight="700"
+            font-family="JetBrains Mono, monospace"
+            :fill="chipText"
+          >
+            {{ row.text }}
+          </text>
+        </g>
+      </g>
+
       <!-- 存储结构 -->
       <text
         x="24"
-        :y="STORAGE_TITLE_Y"
+        :y="storageTitleY"
         font-size="12"
         font-weight="600"
         font-family="JetBrains Mono, monospace"
@@ -336,7 +444,7 @@ const adjacencyRows = computed(() => {
           v-for="(node, j) in state.nodes"
           :key="`mh-${node.id}`"
           :x="HEADER_W + j * CELL_W + CELL_W / 2"
-          :y="STORAGE_TOP + 18"
+          :y="storageTop + 18"
           text-anchor="middle"
           font-size="11"
           font-weight="600"
@@ -349,7 +457,7 @@ const adjacencyRows = computed(() => {
         <g v-for="(node, i) in state.nodes" :key="`mr-${node.id}`">
           <text
             :x="HEADER_W - 14"
-            :y="STORAGE_TOP + CELL_H + i * CELL_H + CELL_H / 2 + 4"
+            :y="storageTop + CELL_H + i * CELL_H + CELL_H / 2 + 4"
             text-anchor="end"
             font-size="11"
             font-weight="600"
@@ -361,7 +469,7 @@ const adjacencyRows = computed(() => {
           <g v-for="(_, j) in state.nodes" :key="`mc-${i}-${j}`">
             <rect
               :x="HEADER_W + j * CELL_W"
-              :y="STORAGE_TOP + CELL_H + i * CELL_H"
+              :y="storageTop + CELL_H + i * CELL_H"
               :width="CELL_W"
               :height="CELL_H"
               :fill="matrix[i][j] ? cellOnFill : cellOffFill"
@@ -370,7 +478,7 @@ const adjacencyRows = computed(() => {
             />
             <text
               :x="HEADER_W + j * CELL_W + CELL_W / 2"
-              :y="STORAGE_TOP + CELL_H + i * CELL_H + CELL_H / 2 + 4"
+              :y="storageTop + CELL_H + i * CELL_H + CELL_H / 2 + 4"
               text-anchor="middle"
               font-size="11"
               font-family="JetBrains Mono, monospace"
@@ -387,7 +495,7 @@ const adjacencyRows = computed(() => {
         <g
           v-for="(row, i) in adjacencyRows"
           :key="`al-${row.label}`"
-          :transform="`translate(24, ${STORAGE_TOP + i * 24})`"
+          :transform="`translate(24, ${storageTop + i * 24})`"
         >
           <text
             y="16"

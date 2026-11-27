@@ -1,6 +1,6 @@
 # 技术设计文档 (Tech Design) — DS-Visu
 
-> **版本**: v2.2  
+> **版本**: v2.3  
 > **日期**: 2026-11-27  
 > **状态**: 已实现（顺序表 / 链表 / 栈 / 队列 / 栈的应用 / 二叉树 / 排序 / 图 / 查找）
 
@@ -51,7 +51,7 @@ ds-visu/
     │   ├── application.ts        # 括号匹配 / 表达式转换
     │   ├── tree.ts               # 二叉树与四种遍历
     │   ├── sort.ts               # 5 种排序
-    │   ├── graph.ts              # 无向图 DFS / BFS
+    │   ├── graph.ts              # 无向带权图 DFS / BFS / Prim / Kruskal / Dijkstra
     │   ├── search.ts             # 顺序 / 二分 / BST / 哈希查找
     │   └── animation.ts          # Step / 速度 / 动画状态
     │
@@ -62,7 +62,7 @@ ds-visu/
     │   ├── useQueue.ts           # 循环队列 / 链队列
     │   ├── useTree.ts            # 二叉树四种遍历
     │   ├── useSort.ts            # 5 种排序算法
-    │   ├── useGraph.ts           # 无向图 DFS / BFS
+    │   ├── useGraph.ts           # 无向带权图 DFS / BFS / Prim / Kruskal / Dijkstra
     │   ├── useSearch.ts          # 顺序 / 二分 / BST / 哈希查找
     │   ├── useBracketMatch.ts    # 括号匹配
     │   ├── useExpressionConvert.ts # 中缀 → 后缀 / 前缀
@@ -343,20 +343,26 @@ export interface GraphNode {
   status: GraphNodeStatus;
 }
 
+export type GraphEdgeStatus = 'normal' | 'candidate' | 'selected' | 'rejected';
+
 export interface GraphEdge {
   id: string;
   from: string;
   to: string;             // 无向边，from / to 不分方向
+  weight: number;
+  status: GraphEdgeStatus;
 }
 
 export interface GraphState {
   kind: GraphKind;
   nodes: GraphNode[];
   edges: GraphEdge[];
+  algorithm: GraphAlgorithm;  // 最近一次运行的算法
   startId: string | null;
   visitOrder: string[];   // 访问序列
   dfsStack: string[];     // DFS 递归栈
   bfsQueue: string[];     // BFS 辅助队列
+  distance: Record<string, number>;  // Dijkstra 距离，-1 表示 ∞
 }
 ```
 
@@ -548,12 +554,13 @@ function layoutLinkedList(nodes: Map<string, ListNode>, headId: string | null) {
 ### 6.6 图画布与存储结构渲染
 
 - 顶点坐标由预设数据提供，遍历过程中位置不变，只按 `status` 改变填充 / 描边颜色
-- 无向边用直线绘制，不画箭头；两端都已完成时转绿，任一端正在访问时转黄，在队列中时转紫
+- 无向边用直线绘制，不画箭头；边中点显示权值标签
+- 边颜色：已选绿、候选黄虚线、舍弃红虚线；普通边按两端结点状态着色
 - 起点用虚线圆环标记
-- 画布下方依次显示：访问序列、DFS 递归栈、BFS 辅助队列、当前存储结构
+- 画布下方依次显示：访问序列、DFS 递归栈、BFS 辅助队列、Dijkstra 距离表、当前存储结构
 - 存储结构：
-  - 邻接矩阵：`n × n` 0/1 表格，行列头为顶点标签，1 的格子高亮
-  - 邻接表：每行「顶点 → 邻接点…」，无边时显示 `NULL`
+  - 邻接矩阵：`n × n` 表格，行列头为顶点标签，非零格显示边权并高亮
+  - 邻接表：每行「顶点 → 邻接点(权值)…」，无边时显示 `NULL`
 - 遍历时栈 / 队列内容用圆角小标签横向排列，直观看到压栈、出栈与入队、出队
 
 ### 6.7 查找画布渲染
@@ -724,30 +731,33 @@ export function useSort() {
 
 > 生成步骤时用局部数组模拟，`action` 中再修改 reactive state；注意用 `const` 捕获循环下标，避免闭包引用被后续递增改变。
 
-### 7.8 useGraph — 图的遍历
+### 7.8 useGraph — 图的遍历 / 生成树 / 最短路径
 
 ```typescript
 // composables/useGraph.ts
 export function useGraph() {
   const state = reactive<GraphState>({
-    kind: 'matrix', nodes: [], edges: [], startId: null,
-    visitOrder: [], dfsStack: [], bfsQueue: [],
+    kind: 'matrix', nodes: [], edges: [], algorithm: 'dfs', startId: null,
+    visitOrder: [], dfsStack: [], bfsQueue: [], distance: {},
   });
   const currentCode = ref<GraphOpType>('init');
 
-  function buildPreset(presetId: string): void { ... }   // 加载预设图
+  function buildPreset(presetId: string): void { ... }   // 加载带权预设图
   function setKind(kind: GraphKind): void { ... }        // 切换存储结构
-  function setStart(id: string): void { ... }            // 切换起点并清空遍历痕迹
+  function setStart(id: string): void { ... }            // 切换起点并清空痕迹
   function clear(): void { ... }
   function dfs(): Step[] { ... }                         // 递归模拟：进入压栈，回溯出栈
   function bfs(): Step[] { ... }                         // 队列模拟：入队 queued，出队 visiting
+  function prim(): Step[] { ... }                        // 候选边取最小，扩展生成树
+  function kruskal(): Step[] { ... }                     // 边按权升序 + 并查集判环
+  function dijkstra(): Step[] { ... }                    // 初始化距离 + 逐轮选最近点 + 松弛
   function run(algorithm: GraphAlgorithm): Step[] { ... }
 
   return { state, currentCode, currentNote, /* 上述方法 */ };
 }
 ```
 
-> 邻居顺序按 `edges` 数组出现顺序收集；DFS 用局部 `visited` 集合做递归生成，BFS 用局部队列生成，`action` 只负责改状态与栈 / 队列内容。
+> 邻居顺序按 `edges` 数组出现顺序收集；DFS 用局部 `visited` 集合做递归生成，BFS 用局部队列生成；Prim 用局部集合记录树内顶点，Kruskal 用局部并查集，Dijkstra 用局部 `dist` 数组。`action` 只负责改状态与辅助结构。
 
 ### 7.9 useSearch — 四种查找
 

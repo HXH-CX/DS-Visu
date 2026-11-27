@@ -40,6 +40,62 @@ export const GRAPH_BFS: CodeSnippet = {
   ],
 };
 
+// ========== Prim 最小生成树 ==========
+export const GRAPH_PRIM: CodeSnippet = {
+  lines: [
+    'void Prim(MGraph G, int v0) {',                     // 1
+    '  for (int i = 0; i < G.vexnum; i++)',               // 2
+    '    lowcost[i] = G.arcs[v0][i];',                    // 3  初始化候选边
+    '  lowcost[v0] = 0;',                                 // 4
+    '  for (int i = 1; i < G.vexnum; i++) {',             // 5
+    '    int k = MinEdge(lowcost);',                      // 6  选权值最小的候选边
+    '    printf("边(%d,%d) 权=%d", ...);',                // 7  加入生成树
+    '    lowcost[k] = 0;',                                // 8
+    '    for (int j = 0; j < G.vexnum; j++)',             // 9
+    '      if (G.arcs[k][j] < lowcost[j])',               // 10 更新候选边
+    '        lowcost[j] = G.arcs[k][j];',                 // 11
+    '  }',                                                // 12
+    '}',                                                  // 13
+  ],
+};
+
+// ========== Kruskal 最小生成树 ==========
+export const GRAPH_KRUSKAL: CodeSnippet = {
+  lines: [
+    'void Kruskal(MGraph G) {',                          // 1
+    '  SortEdges(G.edges);',                              // 2  按权值升序
+    '  InitUF(G.vexnum);',                                // 3  并查集初始化
+    '  for (int i = 0; i < G.edgenum; i++) {',            // 4
+    '    u = G.edges[i].u;  v = G.edges[i].v;',           // 5
+    '    if (Find(u) != Find(v)) {',                      // 6  不构成回路
+    '      Union(u, v);',                                 // 7  合并集合
+    '      printf("边(%d,%d) 权=%d", ...);',              // 8  加入生成树
+    '    }',                                              // 9
+    '  }',                                                // 10
+    '}',                                                  // 11
+  ],
+};
+
+// ========== Dijkstra 单源最短路径 ==========
+export const GRAPH_DIJKSTRA: CodeSnippet = {
+  lines: [
+    'void Dijkstra(MGraph G, int v0) {',                 // 1
+    '  for (int i = 0; i < G.vexnum; i++) {',             // 2
+    '    dist[i] = G.arcs[v0][i];',                       // 3  初始化距离
+    '    visited[i] = false;',                            // 4
+    '  }',                                                // 5
+    '  dist[v0] = 0;  visited[v0] = true;',               // 6
+    '  for (int i = 1; i < G.vexnum; i++) {',             // 7
+    '    int k = MinDist(dist, visited);',                // 8  选最近未访问顶点
+    '    visited[k] = true;',                             // 9
+    '    for (int j = 0; j < G.vexnum; j++)',             // 10
+    '      if (!visited[j] && dist[k] + G.arcs[k][j] < dist[j])', // 11 松弛
+    '        dist[j] = dist[k] + G.arcs[k][j];',         // 12
+    '  }',                                                // 13
+    '}',                                                  // 14
+  ],
+};
+
 // ========== 示例图 ==========
 export interface GraphPresetNode {
   id: string;
@@ -53,10 +109,10 @@ export interface GraphPreset {
   name: string;
   description: string;
   nodes: GraphPresetNode[];
-  /** 无向边，元素为 [from, to] 的结点 id */
-  edges: [string, string][];
-  /** 以第一个结点为起点的预期遍历顺序（便于自测） */
-  expected: { dfs: string; bfs: string };
+  /** 带权无向边，元素为 [from, to, weight] 的结点 id */
+  edges: [string, string, number][];
+  /** 以第一个结点为起点的预期结果（便于自测） */
+  expected: { dfs: string; bfs: string; prim: number; dijkstra: string };
 }
 
 export const GRAPH_PRESETS: GraphPreset[] = [
@@ -73,16 +129,21 @@ export const GRAPH_PRESETS: GraphPreset[] = [
       { id: 'v6', label: 'F', x: 540, y: 250 },
     ],
     edges: [
-      ['v1', 'v2'],
-      ['v2', 'v3'],
-      ['v1', 'v4'],
-      ['v2', 'v5'],
-      ['v3', 'v6'],
-      ['v4', 'v5'],
-      ['v5', 'v6'],
+      ['v1', 'v2', 6],
+      ['v2', 'v3', 5],
+      ['v1', 'v4', 3],
+      ['v2', 'v5', 7],
+      ['v3', 'v6', 4],
+      ['v4', 'v5', 2],
+      ['v5', 'v6', 6],
     ],
     // 邻居按 edges 出现顺序收集
-    expected: { dfs: 'A → B → C → F → E → D', bfs: 'A → B → D → C → E → F' },
+    expected: {
+      dfs: 'A → B → C → F → E → D',
+      bfs: 'A → B → D → C → E → F',
+      prim: 20,
+      dijkstra: 'A=0, B=6, C=11, D=3, E=5, F=11',
+    },
   },
   {
     id: 'tree',
@@ -98,14 +159,19 @@ export const GRAPH_PRESETS: GraphPreset[] = [
       { id: 'v7', label: 'G', x: 600, y: 270 },
     ],
     edges: [
-      ['v1', 'v2'],
-      ['v1', 'v3'],
-      ['v2', 'v4'],
-      ['v2', 'v5'],
-      ['v3', 'v6'],
-      ['v3', 'v7'],
+      ['v1', 'v2', 4],
+      ['v1', 'v3', 5],
+      ['v2', 'v4', 3],
+      ['v2', 'v5', 6],
+      ['v3', 'v6', 2],
+      ['v3', 'v7', 7],
     ],
-    expected: { dfs: 'A → B → D → E → C → F → G', bfs: 'A → B → C → D → E → F → G' },
+    expected: {
+      dfs: 'A → B → D → E → C → F → G',
+      bfs: 'A → B → C → D → E → F → G',
+      prim: 27,
+      dijkstra: 'A=0, B=4, C=5, D=7, E=10, F=7, G=12',
+    },
   },
   {
     id: 'grid',
@@ -120,14 +186,19 @@ export const GRAPH_PRESETS: GraphPreset[] = [
       { id: 'v6', label: 'F', x: 560, y: 250 },
     ],
     edges: [
-      ['v1', 'v2'],
-      ['v2', 'v3'],
-      ['v1', 'v4'],
-      ['v4', 'v5'],
-      ['v2', 'v5'],
-      ['v5', 'v6'],
-      ['v3', 'v6'],
+      ['v1', 'v2', 2],
+      ['v2', 'v3', 3],
+      ['v1', 'v4', 4],
+      ['v4', 'v5', 5],
+      ['v2', 'v5', 6],
+      ['v5', 'v6', 7],
+      ['v3', 'v6', 8],
     ],
-    expected: { dfs: 'A → B → C → F → E → D', bfs: 'A → B → D → C → E → F' },
+    expected: {
+      dfs: 'A → B → C → F → E → D',
+      bfs: 'A → B → D → C → E → F',
+      prim: 21,
+      dijkstra: 'A=0, B=2, C=5, D=4, E=8, F=13',
+    },
   },
 ];

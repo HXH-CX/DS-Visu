@@ -50,7 +50,13 @@ import {
   SORT_QUICK,
   SORT_HEAP,
 } from '@/data/code-snippets-sort';
-import { GRAPH_DFS, GRAPH_BFS } from '@/data/code-snippets-graph';
+import {
+  GRAPH_DFS,
+  GRAPH_BFS,
+  GRAPH_PRIM,
+  GRAPH_KRUSKAL,
+  GRAPH_DIJKSTRA,
+} from '@/data/code-snippets-graph';
 import {
   SEARCH_SEQUENTIAL,
   SEARCH_BINARY,
@@ -71,7 +77,7 @@ const props = defineProps<{
     | 'postfixToInfix' | 'prefixToInfix'
     | 'preorder' | 'inorder' | 'postorder' | 'levelorder'
     | 'bubble' | 'selection' | 'insertion' | 'quick' | 'heap'
-    | 'dfs' | 'bfs'
+    | 'dfs' | 'bfs' | 'prim' | 'kruskal' | 'dijkstra'
     | 'sequential' | 'binary' | 'bst' | 'hash';
   currentStepIndex: number;
   steps: Step[];
@@ -128,7 +134,13 @@ const codeData = computed(() => {
     }
   }
   if (props.listType === 'graph') {
-    return props.currentCode === 'bfs' ? GRAPH_BFS : GRAPH_DFS;
+    switch (props.currentCode) {
+      case 'bfs': return GRAPH_BFS;
+      case 'prim': return GRAPH_PRIM;
+      case 'kruskal': return GRAPH_KRUSKAL;
+      case 'dijkstra': return GRAPH_DIJKSTRA;
+      default: return GRAPH_DFS;
+    }
   }
   if (props.listType === 'search') {
     switch (props.currentCode) {
@@ -202,6 +214,9 @@ const title = computed(() => {
       init: 'Graph — 无向图',
       dfs: 'DFS — 深度优先遍历',
       bfs: 'BFS — 广度优先遍历',
+      prim: 'Prim — 最小生成树',
+      kruskal: 'Kruskal — 最小生成树',
+      dijkstra: 'Dijkstra — 最短路径',
     };
     return map[props.currentCode] ?? 'Graph';
   }
