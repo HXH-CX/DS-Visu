@@ -10,11 +10,18 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue'];
+  enter: [type: 'sequence' | 'linked' | 'stack' | 'queue' | 'app'];
 }>();
 
 function handleEnter(type: string) {
-  if (type === 'sequence' || type === 'linked' || type === 'stack' || type === 'queue') emit('enter', type);
+  if (
+    type === 'sequence' ||
+    type === 'linked' ||
+    type === 'stack' ||
+    type === 'queue' ||
+    type === 'app'
+  )
+    emit('enter', type);
 }
 </script>
 
@@ -151,7 +158,7 @@ function handleEnter(type: string) {
         </div>
 
         <!-- 入口卡片组 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6 w-full max-w-7xl animate-fade-in-up delay-500">
           <EntryCard
             title="顺序表"
             subtitle="Sequential List"
@@ -185,6 +192,15 @@ function handleEnter(type: string) {
             description="先进先出的线性结构。看清 front 与 rear 指针在循环队列中如何回绕，以及链队列头尾指针的移动。"
             accent-color="amber"
             icon="queue"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="栈的应用"
+            subtitle="Applications · 括号匹配 / 中缀↔前后缀"
+            description="用栈解决真实问题：括号匹配逐字符入栈比对；中缀表达式转换为后缀/前缀，并可一键把结果再转回中缀。"
+            accent-color="rose"
+            icon="app"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />

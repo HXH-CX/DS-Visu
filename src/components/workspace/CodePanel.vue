@@ -6,7 +6,7 @@
  * 同时显示中文注释 currentNote。
  */
 import { computed, watch, nextTick, ref } from 'vue';
-import type { Step, StackKind, QueueKind } from '@/types';
+import type { Step, StackKind, QueueKind, AppKind } from '@/types';
 import { SEQ_INIT, SEQ_INSERT, SEQ_REMOVE, SEQ_FIND, SEQ_UPDATE } from '@/data/code-snippets';
 import { LL_INIT, LL_INSERT, LL_REMOVE, LL_FIND } from '@/data/code-snippets-linked-list';
 import {
@@ -30,15 +30,25 @@ import {
   QUEUE_LINK_GETFRONT,
 } from '@/data/code-snippets-queue';
 import { useTheme } from '@/composables/useTheme';
+import {
+  BRACKET_MATCH,
+  INFIX_TO_POSTFIX,
+  INFIX_TO_PREFIX,
+  POSTFIX_TO_INFIX,
+  PREFIX_TO_INFIX,
+} from '@/data/code-snippets-app';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked' | 'stack' | 'queue';
+  listType: 'sequence' | 'linked' | 'stack' | 'queue' | 'app';
   stackType?: StackKind;
   queueType?: QueueKind;
+  appType?: AppKind;
   currentCode:
     | 'init' | 'insert' | 'remove' | 'find' | 'update'
     | 'push' | 'pop' | 'peek'
-    | 'enqueue' | 'dequeue' | 'getFront';
+    | 'enqueue' | 'dequeue' | 'getFront'
+    | 'bracket' | 'postfix' | 'prefix'
+    | 'postfixToInfix' | 'prefixToInfix';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -49,6 +59,15 @@ const { theme } = useTheme();
 const scrollContainer = ref<HTMLDivElement | null>(null);
 
 const codeData = computed(() => {
+  if (props.listType === 'app') {
+    switch (props.appType) {
+      case 'bracket': return BRACKET_MATCH;
+      case 'prefix': return INFIX_TO_PREFIX;
+      case 'postfixToInfix': return POSTFIX_TO_INFIX;
+      case 'prefixToInfix': return PREFIX_TO_INFIX;
+      default: return INFIX_TO_POSTFIX;
+    }
+  }
   if (props.listType === 'stack') {
     const seq = props.stackType !== 'linked';
     switch (props.currentCode) {
@@ -78,6 +97,15 @@ const codeData = computed(() => {
 });
 
 const title = computed(() => {
+  if (props.listType === 'app') {
+    switch (props.appType) {
+      case 'bracket': return 'BracketMatch — 括号匹配';
+      case 'prefix': return 'InfixToPrefix — 中缀转前缀';
+      case 'postfixToInfix': return 'PostfixToInfix — 后缀转中缀';
+      case 'prefixToInfix': return 'PrefixToInfix — 前缀转中缀';
+      default: return 'InfixToPostfix — 中缀转后缀';
+    }
+  }
   if (props.listType === 'stack') {
     const map: Record<string, string> = {
       init: 'InitStack — 初始化',

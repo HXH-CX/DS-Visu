@@ -5,37 +5,52 @@
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
-import type { StackKind, QueueKind } from '@/types';
+import type { StackKind, QueueKind, AppKind } from '@/types';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
 import { useSequenceList } from '@/composables/useSequenceList';
 import { useLinkedList } from '@/composables/useLinkedList';
 import { useStack } from '@/composables/useStack';
 import { useQueue } from '@/composables/useQueue';
+import { useBracketMatch } from '@/composables/useBracketMatch';
+import { useExpressionConvert } from '@/composables/useExpressionConvert';
+import { usePolishConvert } from '@/composables/usePolishConvert';
 import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
 import { LL_PRESET_SCENES } from '@/data/code-snippets-linked-list';
 import { STACK_PRESET_SCENES } from '@/data/code-snippets-stack';
 import { QUEUE_PRESET_SCENES } from '@/data/code-snippets-queue';
+import {
+  BRACKET_PRESETS,
+  CONVERT_PRESETS,
+  POSTFIX_PRESETS,
+  PREFIX_PRESETS,
+} from '@/data/code-snippets-app';
 
 import SequenceListCanvas from '@/components/canvas/SequenceListCanvas.vue';
 import LinkedListCanvas from '@/components/canvas/LinkedListCanvas.vue';
 import StackCanvas from '@/components/canvas/StackCanvas.vue';
 import QueueCanvas from '@/components/canvas/QueueCanvas.vue';
+import BracketCanvas from '@/components/canvas/BracketCanvas.vue';
+import ExpressionCanvas from '@/components/canvas/ExpressionCanvas.vue';
+import PolishCanvas from '@/components/canvas/PolishCanvas.vue';
 import CodePanel from '@/components/workspace/CodePanel.vue';
 import OperationPanel from '@/components/workspace/OperationPanel.vue';
 import StackOperationPanel from '@/components/workspace/StackOperationPanel.vue';
 import QueueOperationPanel from '@/components/workspace/QueueOperationPanel.vue';
+import ApplicationOperationPanel from '@/components/workspace/ApplicationOperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
 
+type TabKey = 'sequence' | 'linked' | 'stack' | 'queue' | 'app';
+
 const props = defineProps<{
-  initialTab?: 'sequence' | 'linked' | 'stack' | 'queue';
+  initialTab?: TabKey;
 }>();
 const emit = defineEmits<{ back: [] }>();
 
 const { theme, toggle } = useTheme();
 
 // ========== Tab 状态 ==========
-const activeTab = ref<'sequence' | 'linked' | 'stack' | 'queue'>(props.initialTab ?? 'sequence');
+const activeTab = ref<TabKey>(props.initialTab ?? 'sequence');
 
 // ========== 链表类型 ==========
 const linkedListType = ref<'single' | 'circular' | 'double' | 'doubleCircular'>('single');
@@ -77,6 +92,9 @@ const seqList = useSequenceList();
 const llList = useLinkedList();
 const stack = useStack();
 const queue = useQueue();
+const bracket = useBracketMatch();
+const expr = useExpressionConvert();
+const polish = usePolishConvert();
 const anim = useAnimation();
 
 // ========== 栈的实现方式 ==========
@@ -107,32 +125,80 @@ function setQueueKind(k: QueueKind) {
   stateSnapshot = null;
 }
 
+// ========== 应用（括号匹配 / 中缀转前后缀 / 波兰式转中缀） ==========
+const appKind = ref<AppKind>('bracket');
+const appKinds: { key: AppKind; label: string; hint: string }[] = [
+  { key: 'bracket', label: '括号匹配', hint: 'Bracket Matching' },
+  { key: 'postfix', label: '中缀→后缀', hint: 'Infix → Postfix' },
+  { key: 'prefix', label: '中缀→前缀', hint: 'Infix → Prefix' },
+  { key: 'postfixToInfix', label: '后缀→中缀', hint: 'Postfix → Infix' },
+  { key: 'prefixToInfix', label: '前缀→中缀', hint: 'Prefix → Infix' },
+];
+function setAppKind(k: AppKind) {
+  if (k === appKind.value) return;
+  appKind.value = k;
+  anim.reset();
+  stateSnapshot = null;
+  if (k === 'bracket') {
+    bracket.setInput(BRACKET_PRESETS[0].input);
+  } else if (k === 'postfix' || k === 'prefix') {
+    expr.setTarget(k);
+    if (expr.state.tokens.length === 0) expr.setInput(CONVERT_PRESETS[0].input);
+  } else {
+    polish.setTarget(k);
+    if (polish.state.tokens.length === 0)
+      polish.setInput(
+        k === 'postfixToInfix' ? POSTFIX_PRESETS[0].input : PREFIX_PRESETS[0].input
+      );
+  }
+}
+
 // 当前激活的 list（根据 Tab）
 const currentList = computed(() => (activeTab.value === 'sequence' ? seqList : llList));
 
 // 统一当前 state 引用（给模板用）
 const currentState = computed(() => currentList.value.state);
-/** 当前 Tab 对应的完整状态（快照 / 回滚用，包含栈、队列） */
-const activeState = computed(() =>
-  activeTab.value === 'stack'
-    ? stack.state
-    : activeTab.value === 'queue'
-      ? queue.state
-      : currentList.value.state
-);
-const currentCode = computed(() =>
-  activeTab.value === 'stack'
-    ? stack.currentCode.value
-    : activeTab.value === 'queue'
-      ? queue.currentCode.value
-      : currentList.value.currentCode.value
-);
-const currentNote = computed(() =>
-  activeTab.value === 'stack'
-    ? stack.currentNote.value
-    : activeTab.value === 'queue'
-      ? queue.currentNote.value
-      : currentList.value.currentNote.value
+/** 当前 Tab 对应的完整状态（快照 / 回滚用，包含栈、队列、应用） */
+const activeState = computed(() => {
+  if (activeTab.value === 'stack') return stack.state;
+  if (activeTab.value === 'queue') return queue.state;
+  if (activeTab.value === 'app') {
+    if (appKind.value === 'bracket') return bracket.state;
+    if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.state;
+    return polish.state;
+  }
+  return currentList.value.state;
+});
+const currentCode = computed(() => {
+  if (activeTab.value === 'stack') return stack.currentCode.value;
+  if (activeTab.value === 'queue') return queue.currentCode.value;
+  if (activeTab.value === 'app') {
+    if (appKind.value === 'bracket') return bracket.currentCode.value;
+    if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentCode.value;
+    return polish.currentCode.value;
+  }
+  return currentList.value.currentCode.value;
+});
+const currentNote = computed(() => {
+  if (activeTab.value === 'stack') return stack.currentNote.value;
+  if (activeTab.value === 'queue') return queue.currentNote.value;
+  if (activeTab.value === 'app') {
+    if (appKind.value === 'bracket') return bracket.currentNote.value;
+    if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.currentNote.value;
+    return polish.currentNote.value;
+  }
+  return currentList.value.currentNote.value;
+});
+
+/** 应用面板输入框内容（跟随当前模式的实际输入） */
+const activeAppInput = computed(() => {
+  if (appKind.value === 'bracket') return bracket.state.input;
+  if (appKind.value === 'postfix' || appKind.value === 'prefix') return expr.state.input;
+  return polish.state.input;
+});
+/** 可“转回中缀”的结果（仅前向转换产生） */
+const activeAppResult = computed(() =>
+  appKind.value === 'postfix' || appKind.value === 'prefix' ? expr.state.result : ''
 );
 
 // Tab 元信息
@@ -141,6 +207,7 @@ const tabs = [
   { key: 'linked' as const, label: '单链表', title: '单链表 · 工作台', subtitle: 'Singly Linked List' },
   { key: 'stack' as const, label: '栈', title: '栈 · 工作台', subtitle: 'Stack' },
   { key: 'queue' as const, label: '队列', title: '队列 · 工作台', subtitle: 'Queue' },
+  { key: 'app' as const, label: '应用', title: '栈的应用 · 工作台', subtitle: 'Stack Applications' },
 ];
 
 const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
@@ -270,6 +337,49 @@ function doQueueClear() {
   queue.clear();
 }
 
+// ========== 应用操作 ==========
+function doRunApp(input: string) {
+  anim.reset();
+  stateSnapshot = null;
+  if (appKind.value === 'bracket') {
+    bracket.setInput(input);
+    playSteps(bracket.run());
+  } else if (appKind.value === 'postfix' || appKind.value === 'prefix') {
+    expr.setInput(input);
+    expr.setTarget(appKind.value);
+    playSteps(expr.run());
+  } else {
+    polish.setInput(input);
+    polish.setTarget(appKind.value);
+    playSteps(polish.run());
+  }
+}
+/** 前向转换出结果后，一键把结果转回中缀 */
+function doReverse() {
+  const res = expr.state.result;
+  if (!res) return;
+  anim.reset();
+  stateSnapshot = null;
+  if (appKind.value === 'postfix') {
+    appKind.value = 'postfixToInfix';
+    polish.setInput(res);
+    polish.setTarget('postfixToInfix');
+    playSteps(polish.run());
+  } else if (appKind.value === 'prefix') {
+    appKind.value = 'prefixToInfix';
+    polish.setInput(res);
+    polish.setTarget('prefixToInfix');
+    playSteps(polish.run());
+  }
+}
+function doAppClear() {
+  anim.reset();
+  stateSnapshot = null;
+  if (appKind.value === 'bracket') bracket.clear();
+  else if (appKind.value === 'postfix' || appKind.value === 'prefix') expr.clear();
+  else polish.clear();
+}
+
 function doPlayPreset(sceneId: string) {
   anim.reset();
 
@@ -341,7 +451,20 @@ watch(
     if (newTab === 'sequence') seqList.randomFill(5, 10);
     else if (newTab === 'linked') llList.quickBuild([10, 20, 30, 40, 50]);
     else if (newTab === 'stack') stack.quickBuild([10, 20, 30]);
-    else queue.quickBuild([10, 20, 30]);
+    else if (newTab === 'queue') queue.quickBuild([10, 20, 30]);
+    else if (newTab === 'app') {
+      if (appKind.value === 'bracket') {
+        bracket.setInput(BRACKET_PRESETS[0].input);
+      } else if (appKind.value === 'postfix' || appKind.value === 'prefix') {
+        expr.setTarget(appKind.value);
+        expr.setInput(CONVERT_PRESETS[0].input);
+      } else {
+        polish.setTarget(appKind.value);
+        polish.setInput(
+          appKind.value === 'postfixToInfix' ? POSTFIX_PRESETS[0].input : PREFIX_PRESETS[0].input
+        );
+      }
+    }
   },
   { immediate: true }
 );
@@ -485,6 +608,27 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         </div>
       </div>
 
+      <!-- 应用子类型选择器（只在应用 Tab 时显示） -->
+      <div v-else-if="activeTab === 'app'" class="hidden md:flex items-center gap-2">
+        <div
+          class="flex rounded-lg p-1 border"
+          :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
+        >
+          <button
+            v-for="ak in appKinds"
+            :key="ak.key"
+            class="px-3 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap"
+            :class="appKind === ak.key
+              ? 'bg-gradient-to-r from-pink-500 to-rose-500 text-white shadow-md'
+              : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
+            @click="setAppKind(ak.key)"
+            :title="ak.hint"
+          >
+            {{ ak.label }}
+          </button>
+        </div>
+      </div>
+
       <!-- 右侧 -->
       <div class="flex items-center gap-4">
         <div
@@ -512,8 +656,18 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
     <main class="flex-1 flex flex-col lg:flex-row gap-3 md:gap-4 p-3 md:p-6 overflow-auto lg:overflow-hidden">
       <!-- 左：操作面板（手机端在上方，占满宽度） -->
       <aside class="w-full lg:w-[280px] shrink-0">
+        <ApplicationOperationPanel
+          v-if="activeTab === 'app'"
+          :kind="appKind"
+          :disabled="isBusy"
+          :current-input="activeAppInput"
+          :result="activeAppResult"
+          @run="doRunApp"
+          @clear="doAppClear"
+          @reverse="doReverse"
+        />
         <QueueOperationPanel
-          v-if="activeTab === 'queue'"
+          v-else-if="activeTab === 'queue'"
           :state="queue.state"
           :kind="queueKind"
           :disabled="isBusy"
@@ -564,7 +718,14 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
           <SequenceListCanvas v-if="activeTab === 'sequence'" key="seq" :state="seqList.state" />
           <LinkedListCanvas v-else-if="activeTab === 'linked'" key="ll" :state="llList.state" />
           <StackCanvas v-else-if="activeTab === 'stack'" key="stack" :state="stack.state" />
-          <QueueCanvas v-else key="queue" :state="queue.state" />
+          <QueueCanvas v-else-if="activeTab === 'queue'" key="queue" :state="queue.state" />
+          <BracketCanvas v-else-if="appKind === 'bracket'" key="bracket" :state="bracket.state" />
+          <ExpressionCanvas
+            v-else-if="appKind === 'postfix' || appKind === 'prefix'"
+            key="expr"
+            :state="expr.state"
+          />
+          <PolishCanvas v-else key="polish" :state="polish.state" />
         </section>
 
         <!-- PlayControls -->
@@ -592,6 +753,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
             :list-type="activeTab"
             :stack-type="stackKind"
             :queue-type="queueKind"
+            :app-type="appKind"
             :current-code="currentCode"
             :current-step-index="anim.currentIndex.value"
             :steps="anim.steps.value"

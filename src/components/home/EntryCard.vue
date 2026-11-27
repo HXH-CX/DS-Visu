@@ -9,8 +9,8 @@ interface Props {
   title: string;
   subtitle: string;
   description: string;
-  accentColor: 'blue' | 'indigo' | 'emerald' | 'amber';
-  icon: 'sequence' | 'linked' | 'stack' | 'queue';
+  accentColor: 'blue' | 'indigo' | 'emerald' | 'amber' | 'rose';
+  icon: 'sequence' | 'linked' | 'stack' | 'queue' | 'app';
   isDark?: boolean;
 }
 
@@ -56,6 +56,13 @@ const darkMap: Record<Props['accentColor'], {
     glowHover: 'hover:shadow-amber-500/40',
     accentHex: '#FBBF24',
   },
+  rose: {
+    iconFrom: 'from-pink-500', iconTo: 'to-rose-400',
+    textGradient: 'from-pink-400 to-rose-300',
+    glowColor: 'rgba(244, 63, 94, 0.5)',
+    glowHover: 'hover:shadow-rose-500/40',
+    accentHex: '#FB7185',
+  },
 };
 
 // 浅色配色
@@ -91,6 +98,13 @@ const lightMap: Record<Props['accentColor'], {
     glowColor: 'rgba(245, 158, 11, 0.18)',
     glowHover: 'hover:shadow-amber-400/40',
     accentHex: '#D97706',
+  },
+  rose: {
+    iconFrom: 'from-pink-500', iconTo: 'to-rose-600',
+    textGradient: 'from-pink-600 to-rose-500',
+    glowColor: 'rgba(244, 63, 94, 0.18)',
+    glowHover: 'hover:shadow-rose-400/40',
+    accentHex: '#E11D48',
   },
 };
 
@@ -151,6 +165,12 @@ const c = props.isDark ? darkMap[props.accentColor] : lightMap[props.accentColor
               <rect x="4" y="4" width="24" height="7" rx="2" fill="white" fill-opacity="0.95" />
               <path d="M27.5 15.5 L27.5 8" stroke="white" stroke-width="1.8" stroke-linecap="round" />
               <path d="M25.5 10 L27.5 7.5 L29.5 10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <!-- 应用图标：一对括号 + 中心点（括号匹配） -->
+            <svg v-else-if="icon === 'app'" width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <path d="M11 4 C6 4 6 11 6 16 C6 21 6 28 11 28" stroke="white" stroke-width="2.4" stroke-linecap="round" fill="none" />
+              <path d="M21 4 C26 4 26 11 26 16 C26 21 26 28 21 28" stroke="white" stroke-width="2.4" stroke-linecap="round" fill="none" fill-opacity="0.75" />
+              <circle cx="16" cy="16" r="2.4" fill="white" />
             </svg>
             <!-- 队列图标：管道 + 三个球（FIFO） -->
             <svg v-else width="34" height="32" viewBox="0 0 34 32" fill="none">
