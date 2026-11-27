@@ -10,7 +10,7 @@ interface Props {
   subtitle: string;
   description: string;
   accentColor: 'blue' | 'indigo' | 'emerald';
-  icon: 'sequence' | 'linked';
+  icon: 'sequence' | 'linked' | 'stack';
   isDark?: boolean;
 }
 
@@ -118,7 +118,7 @@ const c = props.isDark ? darkMap[props.accentColor] : lightMap[props.accentColor
               <text x="25" y="19" text-anchor="middle" font-size="9" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">C</text>
             </svg>
             <!-- 链表图标 -->
-            <svg v-else width="32" height="32" viewBox="0 0 36 32" fill="none">
+            <svg v-else-if="icon === 'linked'" width="32" height="32" viewBox="0 0 36 32" fill="none">
               <rect x="1" y="9" width="11" height="14" rx="2" fill="white" fill-opacity="0.9" />
               <rect x="24" y="9" width="11" height="14" rx="2" fill="white" fill-opacity="0.7" />
               <path d="M12 16 L24 16" stroke="white" stroke-width="2" marker-end="url(#carr)" />
@@ -129,6 +129,14 @@ const c = props.isDark ? darkMap[props.accentColor] : lightMap[props.accentColor
               </defs>
               <text x="6.5" y="18" text-anchor="middle" font-size="8" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">1</text>
               <text x="29.5" y="18" text-anchor="middle" font-size="8" fill="#1E293B" font-weight="700" font-family="JetBrains Mono">2</text>
+            </svg>
+            <!-- 栈图标：三层容器 + 向上箭头 -->
+            <svg v-else width="32" height="32" viewBox="0 0 32 32" fill="none">
+              <rect x="4" y="20" width="24" height="7" rx="2" fill="white" fill-opacity="0.5" />
+              <rect x="4" y="12" width="24" height="7" rx="2" fill="white" fill-opacity="0.75" />
+              <rect x="4" y="4" width="24" height="7" rx="2" fill="white" fill-opacity="0.95" />
+              <path d="M27.5 15.5 L27.5 8" stroke="white" stroke-width="1.8" stroke-linecap="round" />
+              <path d="M25.5 10 L27.5 7.5 L29.5 10" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </div>
           <!-- 光晕 -->

@@ -1,32 +1,37 @@
 <script setup lang="ts">
 /**
  * WorkspaceView.vue — 工作台主视图
- * 支持顺序表 / 链表 Tab 切换
+ * 支持顺序表 / 链表 / 栈 Tab 切换
  */
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { ArrowLeft, Sun, Moon } from 'lucide-vue-next';
+import type { StackKind } from '@/types';
 import { useTheme } from '@/composables/useTheme';
 import { useAnimation } from '@/composables/useAnimation';
 import { useSequenceList } from '@/composables/useSequenceList';
 import { useLinkedList } from '@/composables/useLinkedList';
+import { useStack } from '@/composables/useStack';
 import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
 import { LL_PRESET_SCENES } from '@/data/code-snippets-linked-list';
+import { STACK_PRESET_SCENES } from '@/data/code-snippets-stack';
 
 import SequenceListCanvas from '@/components/canvas/SequenceListCanvas.vue';
 import LinkedListCanvas from '@/components/canvas/LinkedListCanvas.vue';
+import StackCanvas from '@/components/canvas/StackCanvas.vue';
 import CodePanel from '@/components/workspace/CodePanel.vue';
 import OperationPanel from '@/components/workspace/OperationPanel.vue';
+import StackOperationPanel from '@/components/workspace/StackOperationPanel.vue';
 import PlayControls from '@/components/workspace/PlayControls.vue';
 
 const props = defineProps<{
-  initialTab?: 'sequence' | 'linked';
+  initialTab?: 'sequence' | 'linked' | 'stack';
 }>();
 const emit = defineEmits<{ back: [] }>();
 
 const { theme, toggle } = useTheme();
 
 // ========== Tab 状态 ==========
-const activeTab = ref<'sequence' | 'linked'>(props.initialTab ?? 'sequence');
+const activeTab = ref<'sequence' | 'linked' | 'stack'>(props.initialTab ?? 'sequence');
 
 // ========== 链表类型 ==========
 const linkedListType = ref<'single' | 'circular' | 'double' | 'doubleCircular'>('single');
@@ -63,23 +68,47 @@ const linkedTypes: { key: typeof linkedListType.value; label: string; hint: stri
   { key: 'doubleCircular', label: '双向循环', hint: 'D.Circular' },
 ];
 
-// ========== 两个 composable ==========
+// ========== composables ==========
 const seqList = useSequenceList();
 const llList = useLinkedList();
+const stack = useStack();
 const anim = useAnimation();
+
+// ========== 栈的实现方式 ==========
+const stackKind = ref<StackKind>('sequential');
+const stackKinds: { key: StackKind; label: string; hint: string }[] = [
+  { key: 'sequential', label: '顺序栈', hint: 'Sequential Stack' },
+  { key: 'linked', label: '链栈', hint: 'Linked Stack' },
+];
+function setStackKind(k: StackKind) {
+  if (k === stackKind.value) return;
+  stackKind.value = k;
+  stack.setKind(k);
+  anim.reset();
+  stateSnapshot = null;
+}
 
 // 当前激活的 list（根据 Tab）
 const currentList = computed(() => (activeTab.value === 'sequence' ? seqList : llList));
 
 // 统一当前 state 引用（给模板用）
 const currentState = computed(() => currentList.value.state);
-const currentCode = computed(() => currentList.value.currentCode.value);
-const currentNote = computed(() => currentList.value.currentNote.value);
+/** 当前 Tab 对应的完整状态（快照 / 回滚用，包含栈） */
+const activeState = computed(() =>
+  activeTab.value === 'stack' ? stack.state : currentList.value.state
+);
+const currentCode = computed(() =>
+  activeTab.value === 'stack' ? stack.currentCode.value : currentList.value.currentCode.value
+);
+const currentNote = computed(() =>
+  activeTab.value === 'stack' ? stack.currentNote.value : currentList.value.currentNote.value
+);
 
 // Tab 元信息
 const tabs = [
   { key: 'sequence' as const, label: '顺序表', title: '顺序表 · 工作台', subtitle: 'Sequence List' },
   { key: 'linked' as const, label: '单链表', title: '单链表 · 工作台', subtitle: 'Singly Linked List' },
+  { key: 'stack' as const, label: '栈', title: '栈 · 工作台', subtitle: 'Stack' },
 ];
 
 const currentTitle = computed(() => tabs.find((t) => t.key === activeTab.value)!.title);
@@ -91,13 +120,13 @@ const isBusy = computed(() => anim.isPlaying.value);
 // 动画开始前的状态快照：重置时恢复，避免停在动画中间态
 let stateSnapshot: string | null = null;
 function snapshotState() {
-  stateSnapshot = JSON.stringify(currentState.value);
+  stateSnapshot = JSON.stringify(activeState.value);
 }
 function restoreState() {
   if (!stateSnapshot) return;
   const obj = JSON.parse(stateSnapshot) as Record<string, unknown>;
   for (const k of Object.keys(obj)) {
-    (currentState.value as unknown as Record<string, unknown>)[k] = obj[k];
+    (activeState.value as unknown as Record<string, unknown>)[k] = obj[k];
   }
 }
 function playSteps(steps: Parameters<typeof anim.play>[0]) {
@@ -156,8 +185,50 @@ function doClear() {
   stateSnapshot = null;
   currentList.value.clear();
 }
+
+// ========== 栈操作 ==========
+function doPush(value: number | string) {
+  anim.reset();
+  playSteps(stack.push(value));
+}
+function doPop() {
+  anim.reset();
+  playSteps(stack.pop());
+}
+function doPeek() {
+  anim.reset();
+  playSteps(stack.peek());
+}
+function doStackRandom(count: number) {
+  anim.reset();
+  stateSnapshot = null;
+  const vals: number[] = [];
+  for (let i = 0; i < count; i++) vals.push(Math.floor(Math.random() * 90) + 10);
+  stack.quickBuild(vals);
+}
+function doStackClear() {
+  anim.reset();
+  stateSnapshot = null;
+  stack.clear();
+}
+
 function doPlayPreset(sceneId: string) {
   anim.reset();
+
+  if (activeTab.value === 'stack') {
+    const scene = STACK_PRESET_SCENES.find((s) => s.id === sceneId);
+    if (!scene) return;
+    stack.quickBuild([]);
+    const allSteps: Parameters<typeof anim.play>[0] = [];
+    for (const op of scene.operations) {
+      if (op.type === 'push') allSteps.push(...stack.push(op.value as number | string));
+      else if (op.type === 'pop') allSteps.push(...stack.pop());
+      else allSteps.push(...stack.peek());
+    }
+    playSteps(allSteps);
+    return;
+  }
+
   const scenes = activeTab.value === 'sequence' ? SEQ_PRESET_SCENES : LL_PRESET_SCENES;
   const scene = scenes.find((s) => s.id === sceneId);
   if (!scene) return;
@@ -196,7 +267,8 @@ watch(
     anim.reset();
     stateSnapshot = null;
     if (newTab === 'sequence') seqList.randomFill(5, 10);
-    else llList.quickBuild([10, 20, 30, 40, 50]);
+    else if (newTab === 'linked') llList.quickBuild([10, 20, 30, 40, 50]);
+    else stack.quickBuild([10, 20, 30]);
   },
   { immediate: true }
 );
@@ -298,6 +370,27 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         </div>
       </div>
 
+      <!-- 栈实现方式选择器（只在栈 Tab 时显示） -->
+      <div v-else-if="activeTab === 'stack'" class="hidden md:flex items-center gap-2">
+        <div
+          class="flex rounded-lg p-1 border"
+          :class="theme === 'dark' ? 'bg-slate-800/60 border-slate-700' : 'bg-slate-100 border-slate-200'"
+        >
+          <button
+            v-for="sk in stackKinds"
+            :key="sk.key"
+            class="px-3 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap"
+            :class="stackKind === sk.key
+              ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-md'
+              : (theme === 'dark' ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-700')"
+            @click="setStackKind(sk.key)"
+            :title="sk.hint"
+          >
+            {{ sk.label }}
+          </button>
+        </div>
+      </div>
+
       <!-- 右侧 -->
       <div class="flex items-center gap-4">
         <div
@@ -325,9 +418,22 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
     <main class="flex-1 flex flex-col lg:flex-row gap-3 md:gap-4 p-3 md:p-6 overflow-auto lg:overflow-hidden">
       <!-- 左：操作面板（手机端在上方，占满宽度） -->
       <aside class="w-full lg:w-[280px] shrink-0">
+        <StackOperationPanel
+          v-if="activeTab === 'stack'"
+          :state="stack.state"
+          :kind="stackKind"
+          :disabled="isBusy"
+          @push="doPush"
+          @pop="doPop"
+          @peek="doPeek"
+          @clear="doStackClear"
+          @create-random="doStackRandom"
+          @play-preset="doPlayPreset"
+        />
         <OperationPanel
+          v-else
           :state="currentState"
-          :list-type="activeTab"
+          :list-type="activeTab === 'sequence' ? 'sequence' : 'linked'"
           :disabled="isBusy"
           @create-random="doCreateRandom"
           @insert="doInsert"
@@ -350,7 +456,8 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         >
           <!-- 用 key 强制切换时彻底重建，避免 SVG 渲染残留 -->
           <SequenceListCanvas v-if="activeTab === 'sequence'" key="seq" :state="seqList.state" />
-          <LinkedListCanvas v-else key="ll" :state="llList.state" />
+          <LinkedListCanvas v-else-if="activeTab === 'linked'" key="ll" :state="llList.state" />
+          <StackCanvas v-else key="stack" :state="stack.state" />
         </section>
 
         <!-- PlayControls -->
@@ -376,6 +483,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeydown));
         <section class="shrink-0">
           <CodePanel
             :list-type="activeTab"
+            :stack-type="stackKind"
             :current-code="currentCode"
             :current-step-index="anim.currentIndex.value"
             :steps="anim.steps.value"

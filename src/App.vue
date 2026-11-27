@@ -8,12 +8,12 @@ import HomeView from '@/components/home/HomeView.vue';
 import WorkspaceView from '@/components/workspace/WorkspaceView.vue';
 
 type Page = 'home' | 'workspace';
-type WorkspaceType = 'sequence' | 'linked' | null;
+type WorkspaceType = 'sequence' | 'linked' | 'stack' | null;
 
 const currentPage = ref<Page>('home');
 const workspaceType = ref<WorkspaceType>(null);
 
-function goToWorkspace(type: 'sequence' | 'linked') {
+function goToWorkspace(type: 'sequence' | 'linked' | 'stack') {
   workspaceType.value = type;
   currentPage.value = 'workspace';
 }

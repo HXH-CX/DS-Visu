@@ -6,14 +6,25 @@
  * 同时显示中文注释 currentNote。
  */
 import { computed, watch, nextTick, ref } from 'vue';
-import type { Step } from '@/types';
+import type { Step, StackKind } from '@/types';
 import { SEQ_INIT, SEQ_INSERT, SEQ_REMOVE, SEQ_FIND, SEQ_UPDATE } from '@/data/code-snippets';
 import { LL_INIT, LL_INSERT, LL_REMOVE, LL_FIND } from '@/data/code-snippets-linked-list';
+import {
+  STACK_SEQ_INIT,
+  STACK_SEQ_PUSH,
+  STACK_SEQ_POP,
+  STACK_SEQ_PEEK,
+  STACK_LINK_INIT,
+  STACK_LINK_PUSH,
+  STACK_LINK_POP,
+  STACK_LINK_PEEK,
+} from '@/data/code-snippets-stack';
 import { useTheme } from '@/composables/useTheme';
 
 const props = defineProps<{
-  listType: 'sequence' | 'linked';
-  currentCode: 'init' | 'insert' | 'remove' | 'find' | 'update';
+  listType: 'sequence' | 'linked' | 'stack';
+  stackType?: StackKind;
+  currentCode: 'init' | 'insert' | 'remove' | 'find' | 'update' | 'push' | 'pop' | 'peek';
   currentStepIndex: number;
   steps: Step[];
   currentNote: string;
@@ -24,6 +35,15 @@ const { theme } = useTheme();
 const scrollContainer = ref<HTMLDivElement | null>(null);
 
 const codeData = computed(() => {
+  if (props.listType === 'stack') {
+    const seq = props.stackType !== 'linked';
+    switch (props.currentCode) {
+      case 'push': return seq ? STACK_SEQ_PUSH : STACK_LINK_PUSH;
+      case 'pop':  return seq ? STACK_SEQ_POP : STACK_LINK_POP;
+      case 'peek': return seq ? STACK_SEQ_PEEK : STACK_LINK_PEEK;
+      default:     return seq ? STACK_SEQ_INIT : STACK_LINK_INIT;
+    }
+  }
   const linked = props.listType === 'linked';
   switch (props.currentCode) {
     case 'insert': return linked ? LL_INSERT : SEQ_INSERT;
@@ -34,13 +54,25 @@ const codeData = computed(() => {
   }
 });
 
-const titleMap: Record<string, string> = {
-  init: 'InitList — 初始化',
-  insert: 'ListInsert — 插入',
-  remove: 'ListDelete — 删除',
-  find: 'LocateElem — 查找',
-  update: 'ListUpdate — 修改',
-};
+const title = computed(() => {
+  if (props.listType === 'stack') {
+    const map: Record<string, string> = {
+      init: 'InitStack — 初始化',
+      push: 'Push — 入栈',
+      pop: 'Pop — 出栈',
+      peek: 'GetTop — 取栈顶',
+    };
+    return map[props.currentCode] ?? 'Stack';
+  }
+  const map: Record<string, string> = {
+    init: 'InitList — 初始化',
+    insert: 'ListInsert — 插入',
+    remove: 'ListDelete — 删除',
+    find: 'LocateElem — 查找',
+    update: 'ListUpdate — 修改',
+  };
+  return map[props.currentCode] ?? '';
+});
 
 const highlightLine = computed(() => {
   if (props.currentStepIndex >= 0 && props.currentStepIndex < props.steps.length) {
@@ -84,7 +116,7 @@ watch(highlightLine, async () => {
           class="text-sm font-mono font-semibold"
           :class="theme === 'dark' ? 'text-slate-200' : 'text-slate-700'"
         >
-          {{ titleMap[currentCode] }}
+          {{ title }}
         </span>
       </div>
       <span

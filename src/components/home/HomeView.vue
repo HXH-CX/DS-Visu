@@ -10,11 +10,11 @@ import { useTheme } from '@/composables/useTheme';
 const { theme, toggle } = useTheme();
 
 const emit = defineEmits<{
-  enter: [type: 'sequence' | 'linked'];
+  enter: [type: 'sequence' | 'linked' | 'stack'];
 }>();
 
 function handleEnter(type: string) {
-  if (type === 'sequence' || type === 'linked') emit('enter', type);
+  if (type === 'sequence' || type === 'linked' || type === 'stack') emit('enter', type);
 }
 </script>
 
@@ -151,7 +151,7 @@ function handleEnter(type: string) {
         </div>
 
         <!-- 入口卡片组 -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl animate-fade-in-up delay-500">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-6xl animate-fade-in-up delay-500">
           <EntryCard
             title="顺序表"
             subtitle="Sequential List"
@@ -167,6 +167,15 @@ function handleEnter(type: string) {
             description="指针串联的节点，含单向、单向循环、双向、双向循环。看清每一个指针断开与重新连接的瞬间。"
             accent-color="indigo"
             icon="linked"
+            :is-dark="theme === 'dark'"
+            @enter="handleEnter"
+          />
+          <EntryCard
+            title="栈"
+            subtitle="Stack · 顺序栈 / 链栈"
+            description="后进先出的线性结构。看清 push 入栈、pop 出栈时栈顶指针如何移动，两种实现的差异一目了然。"
+            accent-color="emerald"
+            icon="stack"
             :is-dark="theme === 'dark'"
             @enter="handleEnter"
           />
