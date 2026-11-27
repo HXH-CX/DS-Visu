@@ -15,6 +15,7 @@ import { Plus, Minus, Pencil, Search, Trash2, Shuffle, Play } from 'lucide-vue-n
 import { useTheme } from '@/composables/useTheme';
 import type { SequenceListState, LinkedListState } from '@/types';
 import { SEQ_PRESET_SCENES } from '@/data/code-snippets';
+import { LL_PRESET_SCENES } from '@/data/code-snippets-linked-list';
 
 interface Props {
   state: SequenceListState | LinkedListState;
@@ -42,6 +43,9 @@ const capacity = computed(() =>
   'capacity' in props.state ? (props.state as SequenceListState).capacity : Math.max(props.state.length, 10)
 );
 const isLinked = computed(() => props.listType === 'linked');
+
+/** 预设场景：顺序表与单链表各用各的 */
+const presetScenes = computed(() => (isLinked.value ? LL_PRESET_SCENES : SEQ_PRESET_SCENES));
 
 // 插入参数（1 基：第几个位置）
 const insertIndex = ref(1);
@@ -138,13 +142,14 @@ const tabs = computed(() =>
         class="font-bold text-base"
         :class="theme === 'dark' ? 'text-white' : 'text-slate-800'"
       >
-        顺序表操作
+        {{ isLinked ? '单链表操作' : '顺序表操作' }}
       </h3>
       <div
         class="mt-1 text-xs font-mono"
         :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'"
       >
-        length = {{ state.length }} / capacity = {{ capacity }}
+        <template v-if="isLinked">length = {{ state.length }} · 带头结点 · 链式存储</template>
+        <template v-else>length = {{ state.length }} / capacity = {{ capacity }}</template>
       </div>
     </div>
 
@@ -159,7 +164,7 @@ const tabs = computed(() =>
         </div>
         <div class="space-y-2">
           <button
-            v-for="scene in SEQ_PRESET_SCENES"
+            v-for="scene in presetScenes"
             :key="scene.id"
             class="w-full text-left p-2.5 rounded-lg border transition-all text-sm disabled:opacity-50 disabled:cursor-not-allowed"
             :class="theme === 'dark'
@@ -205,9 +210,10 @@ const tabs = computed(() =>
             class="text-xs"
             :class="theme === 'dark' ? 'text-slate-400' : 'text-slate-500'"
           >
-            个元素，容量
+            个{{ isLinked ? '结点' : '元素，容量' }}
           </span>
           <input
+            v-if="!isLinked"
             v-model.number="createCapacity"
             type="number"
             min="5"
@@ -289,7 +295,7 @@ const tabs = computed(() =>
         <button
           class="w-full py-2 rounded-lg text-sm font-semibold text-white flex items-center justify-center gap-1.5 disabled:opacity-50 transition-colors"
           :class="theme === 'dark' ? 'bg-blue-600 hover:bg-blue-500' : 'bg-blue-500 hover:bg-blue-600'"
-          :disabled="!canOperate || state.length >= capacity"
+          :disabled="!canOperate || (!isLinked && state.length >= capacity)"
           @click="onInsert"
         >
           <Plus class="w-4 h-4" />
@@ -415,7 +421,7 @@ const tabs = computed(() =>
         @click="onClear"
       >
         <Trash2 class="w-4 h-4" />
-        清空顺序表
+        清空{{ isLinked ? '链表' : '顺序表' }}
       </button>
     </div>
   </div>
