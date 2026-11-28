@@ -190,13 +190,11 @@ Session ID：
 
 `3185744492631081:79dab3a214de4f8585247be1b1adfcd9_6b07d8c7cf2aa5f65d5af94d.6b07db96cf2aa5f65d5af96a.6b07db96cf2aa5f65d5af969:TraeWork CN.3.4.25.no_sid.no_ppe.T(2026/11/26 15:11:18)`
 
-截图（2026-11-26 15:12、15:30、15:35）：
+截图（2026-11-26 15:12、15:30）：
 
 ![开发截图 3-1](https://static.dingtalk.com/media/lQLPKHwxbILpA1XNBjnNCfSwNduAdcnUBz4K10r-fdtbAA_2548_1593.png)
 
 ![开发截图 3-2](https://static.dingtalk.com/media/lQLPJwvhMtIfITXNBj_NCf-wnodzUW84MVUK108H8nXIAA_2559_1599.png)
-
-![开发截图 3-3](https://static.dingtalk.com/media/lQLPJyCFXMxaKHXNBj_NCf-wk8WOPa78nzIK11BGtm3QAA_2559_1599.png)
 
 **④ 2026-11-26 15:43 — 功能完善**
 
