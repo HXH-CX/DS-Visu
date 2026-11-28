@@ -8,6 +8,52 @@
 
 https://37meb78qgkwxcrcbuhb.traesite.cn
 
+## 产品截图
+
+**首页**
+
+![首页](docs/screenshots/home.jpg)
+
+**顺序表 · 操作演示（Python 伪代码）**
+
+![顺序表](docs/screenshots/sequence-list.jpg)
+
+**链表 · 双向循环**
+
+![链表](docs/screenshots/linked-list.jpg)
+
+**栈 · 入栈与出栈**
+
+![栈](docs/screenshots/stack.jpg)
+
+**队列 · 入队与出队**
+
+![队列](docs/screenshots/queue.jpg)
+
+**栈的应用 · 括号匹配**
+
+![括号匹配](docs/screenshots/application-bracket.jpg)
+
+**二叉树 · 层次遍历**
+
+![二叉树](docs/screenshots/tree-levelorder.jpg)
+
+**排序 · 快速排序**
+
+![排序](docs/screenshots/sort-quick.jpg)
+
+**图 · Dijkstra 最短路径（Python 伪代码）**
+
+![图](docs/screenshots/graph-dijkstra.jpg)
+
+**查找 · 哈希表**
+
+![查找](docs/screenshots/search-hash.jpg)
+
+**深色主题 · 收藏与学习笔记**
+
+![学习辅助](docs/screenshots/study-tools-dark.jpg)
+
 ## 功能
 
 ### 顺序表
