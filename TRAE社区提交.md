@@ -1,24 +1,22 @@
-# TRAE 大学生创造力大赛 · 作品提交帖
-
-> 发布说明：以下内容按官方模板逐项填写，替换 `【】` 占位后即可发帖；**赛道标签必须与报名时选择的一致**。
+# 【学习科研】DS-Visu——纯前端的数据结构可视化教学网站
 
 ---
 
 【类别】 TRAE 大学生创造力大赛专区
 
-【标签】 学习科研（如报名赛道为「校园生活 / 社会公益 / AI 硬件」，请替换）
+【标签】 学习科研
 
 【限定】 仅个人参赛，不组队
 
 【标题】 学习科研 | DS-Visu 数据结构可视化教学站
 
-【学校】 【请填写学校名称】
+【学校】 河南科技学院
 
-【专业】 【请填写所学专业】
+【专业】 计算机科学与技术学院
 
 【自我介绍】
 
-我是【请填写学校名称】【请填写所学专业】的胡世昊。平时学数据结构，最大的困扰是课本上的静态图和文字描述无法还原指针移动、元素后移、递归回溯这些动态过程——图能看懂，但真到自己写代码时，顺序总是搞反。于是我用 TRAE 从零做了 DS-Visu：把每个操作拆成一步步动画，让画布、C / Python 伪代码和中文讲解同步推进，看到哪一行代码，就知道当前在改哪个节点、哪条边。
+我是河南科技学院计算机科学与技术的一名大二学生。平时学数据结构，最大的困扰是课本上的静态图和文字描述无法还原指针移动、元素后移、递归回溯这些动态过程——图能看懂，但真到自己写代码时，顺序总是搞反。于是我用 TRAE 从零做了 DS-Visu：把每个操作拆成一步步动画，让画布、C / Python 伪代码和中文讲解同步推进，看到哪一行代码，就知道当前在改哪个节点、哪条边。
 
 这个作品最初只是一个「顺序表插入」的小页面，后来在 TRAE 的帮助下逐步扩展到链表、栈、队列、二叉树、排序、图、查找九个模块，并补齐了播放控制、书签笔记、双语言伪代码和移动端适配。整个从脚手架、功能开发、问题修复到线上部署的过程都由我借助 TRAE 完成，也让我第一次完整体验了把一个想法做成可公开访问产品的全过程。
 
@@ -73,51 +71,49 @@ DS-Visu 是一个**纯前端的数据结构可视化教学网站**，打开浏�
 
 #### 1.4 产品截图
 
-> 截图文件已放在仓库 `docs/screenshots/` 目录。发布到社区时，请重新上传图片或替换为可公开访问的图片链接。
-
 **首页**
 
-![首页](docs/screenshots/home.jpg)
+![01-首页|690x454](upload://mVsnFhWQjTcB2nJcAbFVQIzfVzO.jpeg)
 
 **顺序表 · 操作演示（Python 伪代码）**
 
-![顺序表](docs/screenshots/sequence-list.jpg)
+![02-顺序表|690x454](upload://yAbtNbFoWQBear8cNiWkYpIeC2z.jpeg)
 
 **链表 · 双向循环**
 
-![链表](docs/screenshots/linked-list.jpg)
+![03-链表|690x454](upload://85R34E6OEFRndRp88Qt4riLOj0c.jpeg)
 
 **栈 · 入栈与出栈**
 
-![栈](docs/screenshots/stack.jpg)
+![04-栈|690x454](upload://mlMR3jNnUxh0HmGP6nmkLdPVFFH.jpeg)
 
 **队列 · 入队与出队**
 
-![队列](docs/screenshots/queue.jpg)
+![05-队列|690x454](upload://sDCM2uzwu51fS1Jg5IbZrEkoeIT.jpeg)
 
 **栈的应用 · 括号匹配**
 
-![括号匹配](docs/screenshots/application-bracket.jpg)
+![06-括号匹配|690x454](upload://q5BEsVCmkxueeeDCE1zyWVCIqaU.jpeg)
 
 **二叉树 · 层次遍历**
 
-![二叉树](docs/screenshots/tree-levelorder.jpg)
+![07-二叉树|690x454](upload://8rMNOh79X280JhHR7LGlpKXgYgZ.jpeg)
 
 **排序 · 快速排序**
 
-![排序](docs/screenshots/sort-quick.jpg)
+![08-排序|690x454](upload://pxMF0GxDbQhHahoc9NetIhreRgB.jpeg)
 
 **图 · Dijkstra 最短路径（Python 伪代码）**
 
-![图](docs/screenshots/graph-dijkstra.jpg)
+![09-图|690x454](upload://z1EvZzGkitx0cyPM6EGh4KiuPi8.jpeg)
 
 **查找 · 哈希表**
 
-![查找](docs/screenshots/search-hash.jpg)
+![10-查找|690x454](upload://tnXLUbRuvz25nfBsiwPpnGc1YW5.jpeg)
 
 **深色主题 · 收藏与学习笔记**
 
-![学习辅助](docs/screenshots/study-tools-dark.jpg)
+![11-学习辅助|690x454](upload://pXZTUsKP76JEysQa7aFRlPCa0IJ.jpeg)
 
 ### 2. 体验地址
 
@@ -131,7 +127,8 @@ https://37meb78qgkwxcrcbuhb.traesite.cn
 
 ### 3. 产品演示视频
 
-**视频链接**：【录制后粘贴 Bilibili / 抖音等公开链接】
+**视频链接**：
+![ds-visu-demo|video](upload://nhHVhTrkTtUqnYy5HL0At9HXli1.mp4)
 
 **建议录制脚本（约 4 分钟）**：
 
@@ -214,9 +211,10 @@ Session ID：
 
 截图（2026-11-26 15:46）：
 
-![开发截图 5-1](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/015747b1-a8e7-4ad6-a47e-c65ad6fcfa5b.png)
+![18-开发截图-5-1|690x431](upload://445sodhHwu9LPSVgpY3s6ePGUfO.png)
 
-![开发截图 5-2](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/f4b97c9c-91b9-4649-b3cb-e52853e46f23.png)
+![19-开发截图-5-2|690x431](upload://8LTwz8iYNcDY2oD2aPBmOQIv5tu.jpeg)
+
 
 **⑥ 2026-11-26 17:34 — 继续扩展模块**
 
@@ -226,7 +224,8 @@ Session ID：
 
 截图（2026-11-26 17:34）：
 
-![开发截图 6](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/24b0c9bb-c49a-4041-9bb9-533838a464f1.png)
+![20-开发截图-6|690x431](upload://ao0VmU0I7nesHoxN3LqePuUvlXY.png)
+
 
 **⑦ 2026-11-26 21:00 — 模块开发与验证**
 
@@ -236,7 +235,8 @@ Session ID：
 
 截图（2026-11-26 21:00）：
 
-![开发截图 7](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/fe054359-85b4-49f2-b6e4-cbd6af758998.png)
+![21-开发截图-7|690x431](upload://eO1xxRAagXbijJTZy8u9g5L7ewb.png)
+
 
 **⑧ 2026-11-27 08:37 — 新一天迭代**
 
@@ -246,7 +246,8 @@ Session ID：
 
 截图（2026-11-27 08:37）：
 
-![开发截图 8](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/04922d5c-6a1a-4fa9-9dd1-b13c2daa5037.png)
+![22-开发截图-8|690x431](upload://gWuPFgZY8W2lmg9h1XYKkOfIfjS.png)
+
 
 **⑨ 2026-11-27 08:57 — 功能细化**
 
@@ -256,7 +257,8 @@ Session ID：
 
 截图（2026-11-27 08:57）：
 
-![开发截图 9](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/7a6197c8-ca2e-409e-a38e-c9fab71c30bc.png)
+![23-开发截图-9|690x431](upload://4vuSSkqDUYfbQHbsQ5Ym9zTa6wr.png)
+
 
 **⑩ 2026-11-27 15:04 — 核心算法模块**
 
@@ -266,7 +268,8 @@ Session ID：
 
 截图（2026-11-27 15:04）：
 
-![开发截图 10](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/b3f96b3e-6589-45f6-b13a-961c7db2b319.png)
+![24-开发截图-10|690x431](upload://1YqWsPpCT5x2ykahoF61jPb42tz.png)
+
 
 **⑪ 2026-11-27 15:51 — 体验与交互完善**
 
@@ -276,7 +279,8 @@ Session ID：
 
 截图（2026-11-27 15:51）：
 
-![开发截图 11](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/5e5e4ade-6e04-44ec-8f0d-ad2308088848.png)
+![25-开发截图-11|690x431](upload://wJsEGbZbhkmWUlW2kd257qHSM63.png)
+
 
 **⑫ 2026-11-27 16:17 — 问题修复**
 
@@ -286,7 +290,8 @@ Session ID：
 
 截图（2026-11-27 16:17）：
 
-![开发截图 12](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/b8d70af0-4180-4ba3-8fab-3c413507d31c.png)
+![26-开发截图-12|690x431](upload://696ynYo0YyiSFtNLG0KcLfKR15u.png)
+
 
 **⑬ 2026-11-27 16:39 — 界面细节调整**
 
@@ -296,7 +301,8 @@ Session ID：
 
 截图（2026-11-27 16:39）：
 
-![开发截图 13](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/7c8e96b3-11da-4669-8900-94df45819844.png)
+![27-开发截图-13|690x431](upload://iolise6hOphJJ9yPrue2L4BoA3Z.png)
+
 
 **⑭ 2026-11-27 16:57 — 功能校验**
 
@@ -306,7 +312,8 @@ Session ID：
 
 截图（2026-11-27 16:57）：
 
-![开发截图 14](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/dd175def-d178-4289-8cc5-f59878b828ff.png)
+![28-开发截图-14|690x431](upload://vpCp7vKsgFkrLd25Iksq9We8h5s.png)
+
 
 **⑮ 2026-11-27 17:17 — 联调收尾**
 
@@ -316,7 +323,7 @@ Session ID：
 
 截图（2026-11-27 17:17）：
 
-![开发截图 15](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/78423418-8dcd-4b2e-a8c5-f56c3d30831e.png)
+![29-开发截图-15|690x431](upload://4CgWK1TAjnEE283QzXYhWPSz3VR.png)
 
 **⑯ 2026-11-27 17:39 — 最终完善**
 
@@ -326,7 +333,8 @@ Session ID：
 
 截图（2026-11-27 17:39）：
 
-![开发截图 16](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/8850a092-250d-4b32-9b97-05746bedecb5.png)
+![30-开发截图-16|690x431](upload://am4tWOfxSnhTsmFWlQTPFkh28Qi.png)
+
 
 **⑰ 2026-11-28 08:04 — 部署上线**
 
@@ -336,9 +344,9 @@ Session ID：
 
 截图（2026-11-28 08:04）：
 
-![开发截图 17](https://alidocs.oss-cn-zhangjiakou.aliyuncs.com/res/2QnVabxEjVX8xl4X/img/1c2b4fb9-4767-408b-8404-237430b44549.png)
+![31-开发截图-17|690x431](upload://f6FBT1K9bQtdN6hG1xPkZXSMhrr.png)
 
-> 说明：以上截图引用开发记录中的原图链接；若社区帖子无法直接显示外链图片，请从本地开发记录中重新上传对应截图。
+
 
 #### 4.3 踩坑、自测与解决
 
@@ -429,13 +437,8 @@ Session ID：
 - 持久化：收藏、笔记、主题、代码语言刷新后均保留；
 - 交付：已完成公开部署（所有人可见）：https://37meb78qgkwxcrcbuhb.traesite.cn
 
+#### 4.5 欢迎反馈
+
+作品仍在持续完善中。如果你在体验时发现 bug，例如某个动画步骤错位、伪代码高亮与画布不同步、移动端按钮无法点击，或对某个模块的讲解有更好的建议，欢迎直接在评论区指出。反馈时如果注明「模块 + 操作步骤 + 预期结果」，会更方便我复现；我会逐条排查、修复，并同步更新线上版本。
+
 ---
-
-## 发布前待确认（不属于帖子正文）
-
-- [ ] 赛道标签与报名一致（当前填「学习科研」）
-- [ ] 补充学校、专业名称
-- [ ] 录制 1–5 分钟演示视频并粘贴公开链接
-- [ ] 确认体验链接为「所有人可见」且能直接打开
-- [ ] 若外链截图无法显示，改为本地上传对应图片
-- [ ] 补充 3～5 张产品截图（首页、工作台、图算法、C/Python 切换、手机端）
