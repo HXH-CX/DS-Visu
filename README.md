@@ -4,6 +4,10 @@
 
 纯前端、免登录、打开即用。
 
+## 在线演示
+
+https://37meb78qgkwxcrcbuhb.traesite.cn
+
 ## 功能
 
 ### 顺序表
@@ -164,6 +168,7 @@ src/
 - [x] 查找（顺序 / 二分 / 二叉搜索树 / 哈希表）
 - [x] 栈的应用（括号匹配 + 中缀↔前后缀转换）
 - [x] 书签 / 学习笔记（localStorage 持久化）
-- [ ] 部署上线
+- [x] C / Python 伪代码切换（C++ 待补）
+- [x] 部署上线 — https://37meb78qgkwxcrcbuhb.traesite.cn
 
 PRD 与设计细节见 `PRD.md`、`TechDesign.md`，编码规范见 `AGENTS.md`。
